@@ -1,0 +1,33 @@
+# Node
+node_modules/
+dist/
+*.log
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ML artifacts (too large for git; document where to download them instead)
+ml-services/**/data/
+ml-services/**/datasets/
+ml-services/**/*.pt
+ml-services/**/*.pth
+ml-services/**/*.pkl
+ml-services/**/*.joblib
+ml-services/**/*.h5
+
+# Uploads (later)
+uploads/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
