@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  APPLICANT
+  UNDERWRITER
+  ADMIN
+}
+
+enum ApplicationStatus {
+  DRAFT
+  PROCESSING
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum AssetType {
+  CAR_IMAGE
+  DOCUMENT
+  AUDIO
+}
+
+enum Recommendation {
+  APPROVE
+  REVIEW
+  REJECT
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(APPLICANT)
+  createdAt    DateTime      @default(now())
+  applications Application[]
+}
+
+model Application {
+  id           String            @id @default(uuid())
+  applicantId  String
+  applicant    User              @relation(fields: [applicantId], references: [id])
+  status       ApplicationStatus @default(DRAFT)
+  loanAmount   Int               // PKR, whole rupees
+  vehicleMake  String?
+  vehicleModel String?
+  vehicleYear  Int?
+  createdAt    DateTime          @default(now())
+  assets       Asset[]
+  assessment   Assessment?
+
+  @@index([applicantId])
+}
+
+model Asset {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          AssetType
+  fileUrl       String
+  createdAt     DateTime    @default(now())
+
+  @@index([applicationId])
+}
+
+model Assessment {
+  id               String          @id @default(uuid())
+  applicationId    String          @unique
+  application      Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  damageResult     Json?
+  extractionResult Json?
+  defaultScore     Float?
+  marketPrice      Int?            // PKR, whole rupees
+  riskScore        Float?
+  recommendation   Recommendation?
+  confidence       Float?
+  needsHumanReview Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+}
