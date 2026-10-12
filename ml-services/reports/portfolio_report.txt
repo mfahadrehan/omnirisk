@@ -1,0 +1,13 @@
+﻿Test split: 34,974 applicants | default rate if everyone is approved: 21.71%
+
+                               rule approved  approval_rate  default_rate_among_approved  defaulters_declined  good_borrowers_declined
+           approve lowest-risk 100%   34,974        100.00%                       21.71%                0.00%                    0.00%
+            approve lowest-risk 90%   31,477         90.00%                       20.22%               16.17%                    8.29%
+            approve lowest-risk 80%   27,979         80.00%                       19.21%               29.20%                   17.45%
+            approve lowest-risk 70%   24,482         70.00%                       17.96%               42.10%                   26.65%
+            approve lowest-risk 60%   20,984         60.00%                       16.87%               53.39%                   36.29%
+            approve lowest-risk 50%   17,487         50.00%                       15.69%               63.87%                   46.15%
+            approve lowest-risk 40%   13,990         40.00%                       14.60%               73.09%                   56.37%
+            approve lowest-risk 25%    8,744         25.00%                       12.48%               85.63%                   72.05%
+approve LOW + MEDIUM (decline HIGH)   26,405         75.50%                       18.67%               35.05%                   21.58%
+                   approve LOW only    8,929         25.53%                       12.72%               85.04%                   71.54%

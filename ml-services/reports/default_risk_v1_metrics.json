@@ -1,0 +1,20 @@
+{
+  "model_version": "default-rf-1.0.0",
+  "train_default_rate": 0.21707402256030686,
+  "actual_test_default_rate": 0.21707554183107453,
+  "mean_predicted_raw_balanced": 0.48171403162559207,
+  "mean_predicted_calibrated": 0.21612330192100865,
+  "test_roc_auc_raw": 0.6222021314910866,
+  "test_roc_auc_calibrated": 0.6222021314910866,
+  "test_roc_auc_calibrated_95ci_bootstrap": [
+    0.6155272021905605,
+    0.6291243941373823
+  ],
+  "brier_raw_balanced": 0.23583588541979714,
+  "brier_calibrated": 0.16455424521456055,
+  "brier_constant_base_rate": 0.16995375097212814,
+  "band_cutoffs": {
+    "low_below": 0.15865136012758618,
+    "high_from": 0.2706877929341334
+  }
+}
