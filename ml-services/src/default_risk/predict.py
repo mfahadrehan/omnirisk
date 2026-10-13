@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
+from .explain import top_factors
 
 MODEL_VERSION = "default-rf-1.0.0"
 BUNDLE_PATH = config.MODELS_DIR / "default_risk_v1.joblib"
@@ -107,6 +108,10 @@ def predict(features: dict, bundle: dict = None) -> dict:
     cuts = bundle["band_cutoffs"]
     band = "LOW" if p < cuts["low_below"] else "HIGH" if p >= cuts["high_from"] else "MEDIUM"
 
+    display = {n: (None if np.isnan(values[n]) else float(values[n])) for n in NUMERIC_FEATURES}
+    display["employmentType"] = None if employment_in is None else str(employment_in)
+    factors = top_factors(bundle, frame, display)
+
     confidence = 1.0
     confidence -= PENALTY_NO_BUREAU if no_bureau else 0
     confidence -= PENALTY_MISSING * (len(missing_other) + int("employmentType" in missing))
@@ -118,7 +123,7 @@ def predict(features: dict, bundle: dict = None) -> dict:
         "modelVersion": bundle.get("model_version", MODEL_VERSION),
         "defaultProbability": round(p, 4),
         "riskBand": band,
-        "topFactors": [],  # local SHAP explanations are added in Step 7
+        "topFactors": factors,
         "missingFeatures": missing,
         "confidence": confidence,
         "warnings": warnings,

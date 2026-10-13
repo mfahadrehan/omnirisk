@@ -1,7 +1,7 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.1-draft` (Day 1)
-**Last updated:** 2026-10-07
+**Contract version:** `0.2-draft` (Day 2)
+**Last updated:** 2026-10-13
 **Defined by:** AI/ML side (Fahad). **Consumed by:** backend (partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
@@ -25,15 +25,16 @@ POST /api/applications/:id/assess  (later)
    │
    ├─ after damage ───────────► market    POST /v1/valuation/estimate  :8005
    │
-   ├─ after documents+market ─► default-risk POST /v1/default-risk/predict :8003
+   ├─ after market ───────────► default-risk POST /v1/default-risk/predict :8003
    │
    └─ after all ──────────────► decision   POST /v1/decision/assess      :8004
                                            (Gemini multi-agent reasoning)
 ```
 
-Dependencies: valuation needs damage; default-risk needs extraction (income,
-DTI) and valuation (vehicle value for loan-to-value); decision needs everything
-that succeeded. If a stage fails, the pipeline continues with that stage marked
+Dependencies: valuation needs damage; default-risk needs only the valuation (for
+`loanToValue`) plus the applicant's form fields (v0.2: income and DTI from
+extraction no longer feed this model); decision needs everything that
+succeeded, including extraction (income, DTI) as evidence. If a stage fails, the pipeline continues with that stage marked
 `failed` and the case is routed to human review (section 1.7).
 
 Audio/telematics is **not** in this contract (first thing cut if behind). The
@@ -83,6 +84,8 @@ Audio/telematics is **not** in this contract (first thing cut if behind). The
   calibrate and document it. The rule each service uses is described in its
   section and may change without a contract change; the *field* is fixed.
 - Where useful, nested objects carry their own `confidence`.
+- **v0.2:** the default-risk service now reports a *data-support* score (how well the
+  input supports a prediction), not the model's skill. See section 4.
 
 ### 1.6 Standard response fields
 Every success response includes:
@@ -261,6 +264,9 @@ Backend behaviour:
 - `debtToIncomeRatio` = `monthlyDebtPayments / monthlyIncome`; `null` if either
   is `null` or income is `0`. It covers **existing** obligations only; the new
   loan's instalment is not included.
+- **v0.2:** `monthlyIncome` and `debtToIncomeRatio` are **not** inputs to the default
+  model (its training data has no income). They reach the decision service as
+  evidence only (section 6).
 - `warnings` examples: `ocr_low_quality_page_2`, `monthly_income_not_found`,
   `multiple_income_candidates`.
 - **Confidence (draft rule):** minimum of the confidences of `monthlyIncome` and
@@ -274,10 +280,10 @@ Backend behaviour:
 
 `POST {ML_DEFAULT_RISK_URL}/v1/default-risk/predict`
 
-> ⚠️ **The `features` list is a placeholder.** The final list must be the
-> intersection of (a) columns in the training dataset and (b) values we can
-> actually obtain from the application form, OCR, or valuation. See section 8,
-> Q2. Adding or removing a feature is a contract change.
+> **v0.2: the feature list is final for `default-rf-1.0.0`.** It is the set of
+> features that exist in the training data (L&T Vehicle Loan Default) **and** that
+> the product can supply. Four v0.1 features were removed (see "Removed since
+> v0.1" below).
 
 ### Request
 ```json
@@ -285,27 +291,25 @@ Backend behaviour:
   "requestId": "req-0003",
   "applicationId": "app-0001",
   "features": {
-    "loanAmount": 1800000,
-    "vehicleValue": 2315000,
     "loanToValue": 0.78,
-    "monthlyIncome": 150000,
-    "debtToIncomeRatio": 0.18,
-    "employmentType": "SALARIED",
     "applicantAge": 34,
-    "creditScore": null,
+    "employmentType": "SALARIED",
+    "creditScore": 710,
     "activeLoanCount": 1,
     "delinquentAccountCount": 0,
     "creditHistoryMonths": 48
   }
 }
 ```
-- Every key is always present; unknown values are `null`. The service imputes
-  and reports what it imputed.
-- `vehicleValue` = `valuation.adjustedValue`. `loanToValue` = `loanAmount /
-  vehicleValue`, computed by the backend.
-- Form-provided features (`applicantAge`, `employmentType`, `creditScore`,
-  `activeLoanCount`, `delinquentAccountCount`, `creditHistoryMonths`) must be
-  collected on the application form (see section 7 and Q2).
+- Every key should be present; unknown values are `null`. **Extra keys are ignored**
+  (the backend may keep sending `loanAmount`, `monthlyIncome`, …).
+- `loanToValue`: fraction, `loanAmount / valuation.adjustedValue`, computed by the
+  backend. In training it ranged from 0.1003 to 0.95; values outside the range seen
+  in training produce a warning. A value outside `0–2` (for example `78` instead of
+  `0.78`) is rejected with `422 invalid_input`, as is any non-numeric value.
+- `creditScore`: `null` or `0` means **no bureau history** (about half of the
+  training applicants had none), not a bad score.
+- `employmentType`: `SALARIED` | `SELF_EMPLOYED` | `OTHER` | `null`.
 
 ### Response `200`
 ```json
@@ -313,32 +317,66 @@ Backend behaviour:
   "requestId": "req-0003",
   "applicationId": "app-0001",
   "service": "default-risk",
-  "modelVersion": "default-rf-0.0.0-stub",
-  "defaultProbability": 0.23,
-  "riskBand": "MEDIUM",
+  "modelVersion": "default-rf-1.0.0",
+  "defaultProbability": 0.1477,
+  "riskBand": "LOW",
   "topFactors": [
-    { "feature": "loanToValue",       "value": 0.78, "contribution": 0.06,  "direction": "increases_risk" },
-    { "feature": "monthlyIncome",     "value": 150000, "contribution": -0.04, "direction": "decreases_risk" },
-    { "feature": "debtToIncomeRatio", "value": 0.18, "contribution": 0.02,  "direction": "increases_risk" }
+    { "feature": "creditScore",         "value": 710.0, "contribution": -0.0720, "direction": "decreases_risk" },
+    { "feature": "creditHistoryMonths", "value": 48.0,  "contribution": -0.0324, "direction": "decreases_risk" },
+    { "feature": "activeLoanCount",     "value": 1.0,   "contribution":  0.0201, "direction": "increases_risk" },
+    { "feature": "employmentType",      "value": "SALARIED", "contribution": -0.0187, "direction": "decreases_risk" },
+    { "feature": "loanToValue",         "value": 0.78,  "contribution":  0.0078, "direction": "increases_risk" }
   ],
-  "missingFeatures": ["creditScore"],
-  "confidence": 0.64,
-  "warnings": ["features_imputed"]
+  "missingFeatures": [],
+  "confidence": 1.0,
+  "warnings": []
 }
 ```
+(The envelope fields `requestId`, `applicationId` and `service` are added by the
+FastAPI wrapper; the model code returns the rest.)
 
 ### Field notes
-- `defaultProbability`: model's predicted probability of default, `0–1`. Stored
-  as `Assessment.defaultScore`. Not guaranteed calibrated.
-- `riskBand`: `LOW` | `MEDIUM` | `HIGH`. Cutoffs live in service config and are
-  set after validating the model (not fixed in this contract).
-- `topFactors`: up to 5, sorted by `|contribution|` descending, from SHAP
-  (or LIME fallback). `contribution` is signed, in the model's output units
-  (documented per `modelVersion`); only the **sign** and **relative size** are
-  guaranteed by the contract.
-- `direction`: `increases_risk` | `decreases_risk`.
-- **Confidence (draft rule):** `max(p, 1 − p)` (distance from the decision
-  boundary) reduced by a penalty per missing/imputed feature. Heuristic.
+- `defaultProbability`: **calibrated** (sigmoid, fitted on the validation split).
+  On the held-out test split the mean prediction was 0.2161 against an actual
+  default rate of 0.2171. Stored as `Assessment.defaultScore`. It is calibrated to
+  the *training population*; see "Model limits".
+- `riskBand`: `LOW` | `MEDIUM` | `HIGH`, **relative** to the training population.
+  For `default-rf-1.0.0`: `LOW` below 0.1587, `HIGH` from 0.2707 (validation 25th
+  and 75th percentiles of the calibrated probability; the cutoffs are stored in the
+  model file). Observed default rates on the test split: LOW 12.72%, MEDIUM 21.72%,
+  HIGH 31.05%.
+- `topFactors`: up to 5 contract features, largest `|contribution|` first, from SHAP
+  on the forest's own (pre-calibration) probability scale. Only the **sign** and
+  **relative size** are meaningful; contributions do not add up to
+  `defaultProbability`. `value` is the input received (`null` if missing; for
+  `creditScore` it is `null` when there is no bureau history). Bureau score and
+  its "no history" flag are reported together as `creditScore`.
+- `missingFeatures`: contract feature names that were `null`; `creditScore` is
+  listed when there is no bureau history.
+- **`confidence` (changed in v0.2): data-support score**, not model skill and not a
+  probability. Start at `1.0`; subtract `0.30` for no bureau history, `0.10` per
+  other missing feature (including `employmentType`), `0.15` per feature outside
+  the range seen in training; floor `0.05`, rounded to 2 decimals. **These
+  penalties are design choices, not measured values.** This replaces the v0.1
+  rule `max(p, 1 − p)`, which would report about 0.8 for almost every applicant
+  because predictions sit near the base rate, making a weak model look confident.
+- `warnings`: `no_bureau_history`, `features_imputed`,
+  `feature_out_of_range_<contractFeature>`, `unrecognised_employment_type`.
+
+### Model limits (state these in the report)
+- **Modest discrimination.** Test ROC-AUC 0.6222 (95% bootstrap interval
+  0.6155–0.6291). It ranks risk usefully but is **not an automatic approve/reject
+  gate**; best test accuracy equals the always-"no default" baseline (about 78.3%).
+- **Different market, selection bias.** Trained on a different market's
+  vehicle-loan data containing only loans that were approved and disbursed.
+  Performance on Pakistani auto finance is unknown.
+- SHAP describes what the model learned, not what causes default.
+
+### Removed since v0.1
+`loanAmount`, `vehicleValue`: raw amounts do not transfer (training median asset
+cost about 70,946, against PKR millions in the demo); the model uses the scale-free
+`loanToValue` instead. `monthlyIncome`, `debtToIncomeRatio`: not present in the
+training data. All four remain available to the decision service.
 
 ---
 
@@ -496,6 +534,12 @@ loan-to-adjusted-value, missing data), and use Gemini agents for the **reasons,
 narrative and review flag**, validated against a strict JSON schema, rather
 than letting the LLM free-hand a number.
 
+**Since v0.2:** tell the agents how strong the signals really are. The default
+probability is a calibrated but modest-discrimination signal (ROC-AUC about 0.62);
+income and debt-to-income are *evidence only*, not model inputs; narratives must not
+overstate certainty or claim causes. When `defaultRisk.confidence` is low (for
+example no bureau history plus an out-of-range input), say so and prefer `REVIEW`.
+
 ---
 
 ## 7. Mapping to the database (`Assessment`)
@@ -523,14 +567,17 @@ than letting the LLM free-hand a number.
 
 ## 8. Open questions and assumptions
 
-1. **Damage taxonomy.** I have not yet inspected the COCO Car Damage dataset, so
-   it is unverified which classes (and whether any part/location labels) it
-   provides. Until checked: `label` is a free string and `part` may be `null`.
-2. **Default-risk features.** I have not yet inspected the Vehicle Loan Default
-   dataset. The feature list in section 4 is a placeholder and must be
-   reconciled with the dataset columns and with what the form/OCR can supply.
-3. **Thresholds are placeholders:** `CONFIDENCE_THRESHOLD = 0.6`, severity
-   cutoffs, `riskBand` cutoffs, timeouts. None are tuned or measured.
+1. **Damage taxonomy (still open).** CarDD is downloaded (4,000 images: 2,816 train,
+   810 val, 374 test). Its class list and annotation details are to be verified on
+   Day 3. No severity or part labels are expected, so `part` may stay `null` and
+   `severity` is derived from `areaRatio`.
+2. **Default-risk features: resolved in v0.2** (section 4). Remaining dependency: the
+   application form must collect `applicantAge`, `employmentType`, `creditScore`,
+   `activeLoanCount`, `delinquentAccountCount`, `creditHistoryMonths`
+   (proposed `Application.applicantProfile Json?`, section 7).
+3. **Thresholds.** Still placeholders: `CONFIDENCE_THRESHOLD = 0.6`, severity
+   cutoffs, timeouts. Design constants, not measured: the `confidence` penalties
+   (section 4). Data-derived but specific to `default-rf-1.0.0`: `riskBand` cutoffs.
 4. **File transport.** URL-based (`fileUrl`) because JSON-only contracts are
    simpler; revisit if uploads make multipart easier.
 5. **Repair-cost matrix location.** The spec describes a *relational database
@@ -542,6 +589,17 @@ than letting the LLM free-hand a number.
    relying on scraped data in the report.
 7. **Out of scope:** audio/telematics (no endpoint), authentication between
    backend and ML services (local network only for the demo).
+8. **Domain shift and selection bias (new).** The default model's data comes from a
+   different market and contains only approved loans. Report it as a limitation;
+   demo results illustrate the mechanism, not Pakistani portfolio performance.
+9. **Missing employment type looks "safe" (new).** In a 2,000-applicant test sample the
+   `MISSING` category had a mean SHAP of -0.0160 (lower risk), against +0.0195 for
+   self-employed. Leaving the field blank could therefore lower the score. Proposal:
+   make `employmentType` required on the form. The sample for `MISSING` is small, so
+   this is a flag to check, not a finding.
+10. **Age as a driver (new).** `applicantAge` carries about 12% of the model's total
+    SHAP importance. Decide, and document, whether age should influence decisions at
+    all (fairness).
 
 ---
 
@@ -550,3 +608,4 @@ than letting the LLM free-hand a number.
 | Version | Date | Change |
 |---|---|---|
 | 0.1-draft | 2026-10-07 | Initial draft: damage, documents, default-risk, valuation, decision |
+| 0.2-draft | 2026-10-13 | Default-risk: final 7-feature input (removed `loanAmount`, `vehicleValue`, `monthlyIncome`, `debtToIncomeRatio`); `confidence` redefined as data-support; `riskBand` cutoffs and `topFactors` (SHAP) specified; calibration, model limits, new open questions 8–10 |
