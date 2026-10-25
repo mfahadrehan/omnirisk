@@ -1,0 +1,70 @@
+{
+  "classes": {
+    "0": "dent",
+    "1": "scratch",
+    "2": "crack",
+    "3": "glass_shatter",
+    "4": "lamp_broken",
+    "5": "tire_flat"
+  },
+  "max_side": 960,
+  "splits": {
+    "train": {
+      "stats": {
+        "images": 2816,
+        "exif_rotated_originals": 0,
+        "resized": 2816,
+        "boxes_clipped": 0,
+        "images_without_labels": 0,
+        "labels": 6211
+      },
+      "per_class": {
+        "1": 2560,
+        "5": 225,
+        "2": 651,
+        "0": 1806,
+        "4": 494,
+        "3": 475
+      },
+      "coco_annotations": 6211
+    },
+    "val": {
+      "stats": {
+        "images": 810,
+        "exif_rotated_originals": 0,
+        "resized": 810,
+        "boxes_clipped": 0,
+        "images_without_labels": 0,
+        "labels": 1744
+      },
+      "per_class": {
+        "2": 177,
+        "3": 135,
+        "5": 62,
+        "0": 501,
+        "1": 728,
+        "4": 141
+      },
+      "coco_annotations": 1744
+    },
+    "test": {
+      "stats": {
+        "images": 374,
+        "exif_rotated_originals": 0,
+        "resized": 374,
+        "boxes_clipped": 0,
+        "images_without_labels": 0,
+        "labels": 785
+      },
+      "per_class": {
+        "5": 32,
+        "1": 307,
+        "0": 236,
+        "4": 69,
+        "2": 70,
+        "3": 71
+      },
+      "coco_annotations": 785
+    }
+  }
+}

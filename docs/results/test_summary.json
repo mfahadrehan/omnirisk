@@ -1,0 +1,19 @@
+{
+  "weights": "/content/drive/MyDrive/omnirisk/runs/damage_v1/weights/best.pt",
+  "ultralytics": "8.4.177",
+  "split": "test",
+  "imgsz": 640,
+  "official_mAP50": 0.7056775987070826,
+  "official_mAP50-95": 0.5545367325555459,
+  "threshold_chosen_on_val": 0.35,
+  "iou_for_matching": 0.5,
+  "overall_at_threshold": {
+    "TP": 477,
+    "FP": 280,
+    "FN": 308,
+    "precision": 0.6301188903566711,
+    "recall": 0.6076433121019108,
+    "f1": 0.6186770428015564
+  },
+  "n_test_images": 374
+}

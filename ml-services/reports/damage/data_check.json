@@ -1,0 +1,107 @@
+[
+  {
+    "file": "data\\raw\\cardd\\CarDD_COCO\\annotations\\instances_test2017.json",
+    "split": "test",
+    "images": 374,
+    "annotations": 785,
+    "categories": {
+      "1": "dent",
+      "2": "scratch",
+      "3": "crack",
+      "4": "glass shatter",
+      "5": "lamp broken",
+      "6": "tire flat"
+    },
+    "annotations_per_class": {
+      "dent": 236,
+      "scratch": 307,
+      "crack": 70,
+      "glass shatter": 71,
+      "lamp broken": 69,
+      "tire flat": 32
+    },
+    "images_without_annotations": 0,
+    "segmentation": {
+      "polygon": 785,
+      "rle": 0,
+      "none": 0
+    },
+    "box_area_ratio": {
+      "n": 785,
+      "min": 0.00061,
+      "median": 0.08479,
+      "max": 1.0
+    },
+    "problems": {}
+  },
+  {
+    "file": "data\\raw\\cardd\\CarDD_COCO\\annotations\\instances_train2017.json",
+    "split": "train",
+    "images": 2816,
+    "annotations": 6211,
+    "categories": {
+      "1": "dent",
+      "2": "scratch",
+      "3": "crack",
+      "4": "glass shatter",
+      "5": "lamp broken",
+      "6": "tire flat"
+    },
+    "annotations_per_class": {
+      "dent": 1806,
+      "scratch": 2560,
+      "crack": 651,
+      "glass shatter": 475,
+      "lamp broken": 494,
+      "tire flat": 225
+    },
+    "images_without_annotations": 0,
+    "segmentation": {
+      "polygon": 6211,
+      "rle": 0,
+      "none": 0
+    },
+    "box_area_ratio": {
+      "n": 6211,
+      "min": 0.00017,
+      "median": 0.0786,
+      "max": 1.0
+    },
+    "problems": {}
+  },
+  {
+    "file": "data\\raw\\cardd\\CarDD_COCO\\annotations\\instances_val2017.json",
+    "split": "val",
+    "images": 810,
+    "annotations": 1744,
+    "categories": {
+      "1": "dent",
+      "2": "scratch",
+      "3": "crack",
+      "4": "glass shatter",
+      "5": "lamp broken",
+      "6": "tire flat"
+    },
+    "annotations_per_class": {
+      "dent": 501,
+      "scratch": 728,
+      "crack": 177,
+      "glass shatter": 135,
+      "lamp broken": 141,
+      "tire flat": 62
+    },
+    "images_without_annotations": 0,
+    "segmentation": {
+      "polygon": 1744,
+      "rle": 0,
+      "none": 0
+    },
+    "box_area_ratio": {
+      "n": 1744,
+      "min": 0.00018,
+      "median": 0.08345,
+      "max": 1.0
+    },
+    "problems": {}
+  }
+]

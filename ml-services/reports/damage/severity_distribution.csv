@@ -1,0 +1,8 @@
+class,boxes,minor,moderate,severe,median_areaRatio
+dent,1806,492,772,542,0.08256
+scratch,2560,1011,952,597,0.0542
+crack,651,517,112,22,0.00969
+glass_shatter,475,3,25,447,0.66782
+lamp_broken,494,39,185,270,0.18586
+tire_flat,225,8,24,193,0.36547
+all,6211,2070,2070,2071,0.0786

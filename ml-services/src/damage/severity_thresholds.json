@@ -1,0 +1,19 @@
+{
+  "NOTE": "HEURISTIC. No severity labels exist in CarDD, so this cannot be scored. See src/damage/severity.py.",
+  "rule": "areaRatio = box area / image area; minor if < minor_below; severe if >= severe_from; else moderate",
+  "method": "terciles (33.3rd and 66.7th percentile) of TRAIN box area ratios",
+  "source": "data/yolo/cardd_det/labels/train",
+  "n_boxes": 6211,
+  "minor_below": 0.03653,
+  "severe_from": 0.15532,
+  "area_ratio_percentiles": {
+    "p1": 0.00093,
+    "p5": 0.00395,
+    "p25": 0.02301,
+    "p50": 0.0786,
+    "p75": 0.22347,
+    "p95": 0.68779,
+    "p99": 0.99969
+  },
+  "boxes_covering_whole_image": 63
+}

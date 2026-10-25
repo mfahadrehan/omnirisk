@@ -1,0 +1,4 @@
+split,images,annotations,crack,dent,glass shatter,lamp broken,scratch,tire flat
+test,374,785,70,236,71,69,307,32
+train,2816,6211,651,1806,475,494,2560,225
+val,810,1744,177,501,135,141,728,62
