@@ -1,0 +1,27 @@
+{
+  "NOTE": "HEURISTIC. Thresholds are percentiles of the CarDD train photos; no quality labels exist, so this cannot be scored.",
+  "source": "data/yolo/cardd_det/images/train",
+  "n_images": 2816,
+  "percentile": 2.0,
+  "blurry_below": 49.0386,
+  "low_light_below": 64.1838,
+  "reflection_above": 0.1564,
+  "min_side_px_low_resolution": 320,
+  "summary": {
+    "sharpness": {
+      "min": 8.4795,
+      "median": 312.62,
+      "max": 4244.0068
+    },
+    "brightness": {
+      "min": 16.4486,
+      "median": 126.0575,
+      "max": 232.8418
+    },
+    "saturated_fraction": {
+      "min": 0.0,
+      "median": 0.0024,
+      "max": 0.6182
+    }
+  }
+}
