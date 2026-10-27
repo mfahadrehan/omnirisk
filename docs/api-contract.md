@@ -1,7 +1,7 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.2-draft` (Day 2)
-**Last updated:** 2026-10-13
+**Contract version:** `0.2-draft` (notes updated Day 3 and Day 4; shapes unchanged)
+**Last updated:** 2026-10-27
 **Defined by:** AI/ML side (Fahad). **Consumed by:** backend (partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
@@ -49,7 +49,7 @@ Audio/telematics is **not** in this contract (first thing cut if behind). The
 - Work endpoints are `POST`. Every service also exposes `GET /health`:
 
 ```json
-{ "status": "ok", "service": "damage", "modelVersion": "damage-cnn-0.0.0-stub" }
+{ "status": "ok", "service": "damage", "modelVersion": "damage-yolo11n-1.0.0" }
 ```
 
 - Base URLs come from env: `ML_DAMAGE_URL` (8001), `ML_DOCUMENTS_URL` (8002),
@@ -150,7 +150,7 @@ Backend behaviour:
   "requestId": "req-0001",
   "applicationId": "app-0001",
   "service": "damage",
-  "modelVersion": "damage-cnn-0.0.0-stub",
+  "modelVersion": "damage-yolo11n-1.0.0",
   "images": [
     {
       "assetId": "asset-001",
@@ -158,7 +158,7 @@ Backend behaviour:
       "detections": [
         {
           "label": "dent",
-          "part": "front_bumper",
+          "part": null,
           "severity": "moderate",
           "areaRatio": 0.04,
           "bbox": [0.31, 0.52, 0.20, 0.18],
@@ -177,7 +177,7 @@ Backend behaviour:
   "summary": {
     "damageCount": 1,
     "overallSeverity": "moderate",
-    "affectedParts": ["front_bumper"]
+    "affectedParts": []
   },
   "confidence": 0.55,
   "warnings": ["low_light_image"]
@@ -190,9 +190,11 @@ Backend behaviour:
 - `detections[].label`: damage type, free string for now (taxonomy TBD, see
   section 8, Q1).
 - `detections[].part`: vehicle part/location, or `null` if the model cannot
-  tell. **May be `null` for every detection** depending on the dataset.
+  tell. **Always `null` in damage-1.0:** CarDD has no part labels.
 - `detections[].severity`: `minor` | `moderate` | `severe`. Draft rule: derived
-  from `areaRatio` using thresholds kept in service config.
+  from `areaRatio` using thresholds kept in service config (currently
+  `ml-services/src/damage/severity_thresholds.json`: terciles of the CarDD train
+  box areas; a heuristic, see `severity.py`, cannot be scored).
 - `areaRatio`: detection area ÷ image area, `0–1`.
 - `bbox`: `[x, y, width, height]`, normalized `0–1` to image size, origin
   top-left.
@@ -203,6 +205,15 @@ Backend behaviour:
   detections, derived from the model's highest below-threshold score; capped
   when `qualityFlags` is non-empty. Top-level = **minimum** over images (the
   weakest photo drives the case).
+  Implemented in damage-1.0: detections are kept at score >= 0.35 (threshold chosen
+  on the validation split); with quality flags the image confidence is capped at
+  0.55 (a design constant, below the backend's 0.6 review threshold).
+- `warnings` codes used by the damage service: `blurry_image`, `low_light_image`,
+  `reflective_image`, `low_resolution_image`, `quality_checks_not_calibrated`.
+  Quality flags are heuristics calibrated on the CarDD train photos; they cannot
+  be scored.
+- Extra, not part of the backend contract: `POST /v1/damage/detect/upload` takes
+  one photo as the raw request body (for demos and curl). Errors use the same shape.
 
 ---
 
@@ -395,11 +406,14 @@ now.*
   "applicationId": "app-0001",
   "vehicle": { "make": "Toyota", "model": "Corolla", "year": 2018, "mileageKm": null },
   "damage": [
-    { "label": "dent", "part": "front_bumper", "severity": "moderate" }
+    { "label": "dent", "part": null, "severity": "moderate" }
   ]
 }
 ```
 `damage` may be `[]`. `mileageKm` is optional (`null` allowed).
+`part` is `null` for every item the damage service produces in damage-1.0 (CarDD has
+no part labels), so the valuation service must accept `part: null` and price by
+`label` + `severity`. A non-null `part` is allowed for future models.
 
 ### Response `200`
 ```json
@@ -416,7 +430,7 @@ now.*
   "repairDeduction": 85000,
   "adjustedValue": 2315000,
   "repairBreakdown": [
-    { "label": "dent", "part": "front_bumper", "severity": "moderate", "cost": 85000 }
+    { "label": "dent", "part": null, "severity": "moderate", "cost": 85000 }
   ],
   "unmappedDamage": [],
   "confidence": 0.60,
@@ -459,7 +473,7 @@ Each stage block is `null` if that stage failed or was skipped.
     "defaultRisk": "ok"
   },
   "damage": {
-    "summary": { "damageCount": 1, "overallSeverity": "moderate", "affectedParts": ["front_bumper"] },
+    "summary": { "damageCount": 1, "overallSeverity": "moderate", "affectedParts": [] },
     "confidence": 0.55
   },
   "extraction": {
@@ -562,6 +576,10 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 - `Application.applicantProfile Json?`: holds form-provided features
   (age, employment type, credit score, loan counts, …) so the feature list can
   change without a migration each time.
+- **Day 4:** new table `RepairCost` (`id`, `label`, `severity`, `costPkr Int?`,
+  `source String?`, `isIllustrative Boolean`, `updatedAt`, unique on `label` +
+  `severity`). To be created in the **same migration** as the columns above, when the
+  market service starts; the partner reviews it.
 
 ---
 
@@ -580,10 +598,12 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
    (section 4). Data-derived but specific to `default-rf-1.0.0`: `riskBand` cutoffs.
 4. **File transport.** URL-based (`fileUrl`) because JSON-only contracts are
    simpler; revisit if uploads make multipart easier.
-5. **Repair-cost matrix location.** The spec describes a *relational database
-   lookup matrix*. For a one-month build I propose keeping it as a CSV/JSON file
-   inside the `market` service and moving it to PostgreSQL only if time allows.
-   This differs from the spec.
+5. **Repair-cost matrix location: resolved (Day 4).** Stored as a PostgreSQL table
+   `RepairCost` (one row per `label` + `severity`; nullable `costPkr` so no cost is
+   ever invented; `source` and `isIllustrative` columns), as the spec describes. A CSV
+   file is only the seed source for loading real quotes. The `market` service reads the
+   table read-only. A label/severity with no cost goes to `unmappedDamage` with the
+   `damage_without_repair_cost` warning.
 6. **Scraping reliability.** Live scraping can break or be blocked mid-demo;
    the `cached` source is the fallback. Check target sites' terms before
    relying on scraped data in the report.
@@ -609,3 +629,6 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 |---|---|---|
 | 0.1-draft | 2026-10-07 | Initial draft: damage, documents, default-risk, valuation, decision |
 | 0.2-draft | 2026-10-13 | Default-risk: final 7-feature input (removed `loanAmount`, `vehicleValue`, `monthlyIncome`, `debtToIncomeRatio`); `confidence` redefined as data-support; `riskBand` cutoffs and `topFactors` (SHAP) specified; calibration, model limits, new open questions 8–10 |
+| 0.2-draft (notes) | Day 3 | Damage: `part` always null, severity threshold location, implemented confidence and warning codes, upload route; examples updated. No change to request/response shape. Sections 5 and 6 examples still show a part name for illustration; real damage output has `part: null` |
+| 0.2-draft (notes) | Day 4 | Examples in sections 5 and 6 now show `part: null` / `affectedParts: []` to match real damage output; section 5 states the valuation service must accept `part: null` and price by `label` + `severity`. No change to request/response shape. |
+| 0.2-draft (notes) | Day 4 | Open question 5 resolved: repair-cost matrix is a PostgreSQL table `RepairCost`; section 7 lists the new table in the proposed migration. No change to request/response shape. |

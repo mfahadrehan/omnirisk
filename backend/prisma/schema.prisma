@@ -43,17 +43,18 @@ model User {
 }
 
 model Application {
-  id           String            @id @default(uuid())
-  applicantId  String
-  applicant    User              @relation(fields: [applicantId], references: [id])
-  status       ApplicationStatus @default(DRAFT)
-  loanAmount   Int               // PKR, whole rupees
-  vehicleMake  String?
-  vehicleModel String?
-  vehicleYear  Int?
-  createdAt    DateTime          @default(now())
-  assets       Asset[]
-  assessment   Assessment?
+  id               String            @id @default(uuid())
+  applicantId      String
+  applicant        User              @relation(fields: [applicantId], references: [id])
+  status           ApplicationStatus @default(DRAFT)
+  loanAmount       Int // PKR, whole rupees
+  vehicleMake      String?
+  vehicleModel     String?
+  vehicleYear      Int?
+  applicantProfile Json? // form features for default-risk (age, employment type, credit score, ...)
+  createdAt        DateTime          @default(now())
+  assets           Asset[]
+  assessment       Assessment?
 
   @@index([applicantId])
 }
@@ -75,11 +76,26 @@ model Assessment {
   application      Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   damageResult     Json?
   extractionResult Json?
+  valuationResult  Json?
+  defaultResult    Json?
+  decisionResult   Json?
   defaultScore     Float?
-  marketPrice      Int?            // PKR, whole rupees
+  marketPrice      Int? // PKR, whole rupees
   riskScore        Float?
   recommendation   Recommendation?
   confidence       Float?
   needsHumanReview Boolean         @default(false)
   createdAt        DateTime        @default(now())
+}
+
+model RepairCost {
+  id             String   @id @default(uuid())
+  label          String // dent, scratch, crack, glass_shatter, lamp_broken, tire_flat
+  severity       String // minor, moderate, severe
+  costPkr        Int? // PKR, whole rupees; null until a real quote is entered
+  source         String? // workshop name, listing, etc.
+  isIllustrative Boolean  @default(true)
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@unique([label, severity])
 }
