@@ -1,7 +1,7 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.2-draft` (notes updated Day 3 and Day 4; shapes unchanged)
-**Last updated:** 2026-10-27
+**Contract version:** `0.4-draft` (market section: additive keys on Day 6-7; other sections unchanged)
+**Last updated:** 2026-10-29
 **Defined by:** AI/ML side (Fahad). **Consumed by:** backend (partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
@@ -235,7 +235,14 @@ Backend behaviour:
   ]
 }
 ```
-`documentType`: `BANK_STATEMENT` | `LOAN_APPLICATION` | `UNKNOWN`.
+`documents`: 1-5 items (design constant). Accepted files: PDF, PNG or JPEG, at most 10 MB each
+(checked from the file's first bytes, not the declared content type).
+
+`documentType`: `BANK_STATEMENT` | `SALARY_SLIP` | `INCOME_LETTER` | `LOAN_APPLICATION` | `UNKNOWN`.
+**0.3:** `SALARY_SLIP` and `INCOME_LETTER` added. The service also classifies the file itself; if
+the hint and its own classification disagree, the hint is used and the warning
+`document_type_mismatch` is added. `LOAN_APPLICATION` is accepted, but no rules exist for it yet:
+it is read with the generic label rules, like `UNKNOWN`.
 
 ### Response `200`
 ```json
@@ -243,47 +250,84 @@ Backend behaviour:
   "requestId": "req-0002",
   "applicationId": "app-0001",
   "service": "documents",
-  "modelVersion": "doc-extract-0.0.0-stub",
+  "modelVersion": "doc-extract-rules-1.0.0",
   "documents": [
     {
       "assetId": "asset-010",
       "documentType": "BANK_STATEMENT",
       "pageCount": 3,
       "ocrUsed": true,
-      "confidence": 0.70
+      "confidence": 0.74
     }
   ],
   "extracted": {
     "applicantName":       { "value": "Test Applicant", "confidence": 0.90, "source": { "assetId": "asset-010", "page": 1 } },
+    "employer":            { "value": "TEST EMPLOYER LTD", "confidence": 0.58, "source": { "assetId": "asset-010", "page": 2 } },
     "monthlyIncome":       { "value": 150000, "confidence": 0.74, "source": { "assetId": "asset-010", "page": 2 } },
     "monthlyDebtPayments": { "value": null,   "confidence": null, "source": null },
     "averageBalance":      { "value": 210000, "confidence": 0.68, "source": { "assetId": "asset-010", "page": 3 } },
-    "employmentStatus":    { "value": "SALARIED", "confidence": 0.60, "source": { "assetId": "asset-010", "page": 1 } }
+    "documentDate":        { "value": "2026-10-01", "confidence": 0.90, "source": { "assetId": "asset-010", "page": 1 } },
+    "employmentStatus":    { "value": "SALARIED", "confidence": 0.60, "source": { "assetId": "asset-010", "page": 2 } }
   },
   "debtToIncomeRatio": null,
-  "confidence": 0.0,
+  "confidence": 0.74,
+  "needsReview": false,
   "warnings": ["monthly_debt_payments_not_found"]
 }
 ```
+All example values are illustrative.
 
 ### Field notes
 - Every field in `extracted` is always present as `{value, confidence, source}`.
   Not found ⇒ `{ "value": null, "confidence": null, "source": null }`.
-- Fields (fixed for now): `applicantName`, `monthlyIncome`,
-  `monthlyDebtPayments`, `averageBalance`, `employmentStatus`
-  (`SALARIED` | `SELF_EMPLOYED` | `OTHER` | `null`).
-- `debtToIncomeRatio` = `monthlyDebtPayments / monthlyIncome`; `null` if either
-  is `null` or income is `0`. It covers **existing** obligations only; the new
-  loan's instalment is not included.
+- Fields: `applicantName`, `employer` (**0.3**), `monthlyIncome`, `monthlyDebtPayments`,
+  `averageBalance`, `documentDate` (**0.3**, ISO 8601 date string `YYYY-MM-DD`),
+  `employmentStatus` (`SALARIED` | `SELF_EMPLOYED` | `OTHER` | `null`; the service currently
+  returns only `SALARIED`, `SELF_EMPLOYED` or `null`).
+- **Null rather than guess:** a field whose confidence would be below 0.50 (design constant) is
+  returned as null and the warning `<field>_low_confidence` is added.
+- `monthlyIncome` meaning by document: salary slip = gross monthly salary (layout rule: gross or
+  total earnings first, then "present salary", then "total payments"; a net figure is never
+  returned); income letter = the stated gross (or average business) monthly income; bank statement
+  = the median monthly salary credit, which is a **net** figure.
+- `documentDate`: the issue / pay / statement / letter date. If a slip shows only a pay period, the
+  last day of that month is returned at lower confidence with the warning
+  `date_derived_from_period`.
+- `averageBalance` (bank statements only): the printed average balance, else the mean of the
+  printed month-end balances (warning `average_balance_derived_from_month_end_balances`).
+- `debtToIncomeRatio` = `monthlyDebtPayments / monthlyIncome`; `null` if either is `null` or income
+  is `0`. It covers **existing** obligations only; the new loan's instalment is not included. A
+  document that shows no loan line gives `monthlyDebtPayments = null`: the service cannot tell
+  "no debt" from "not shown".
+- **Several documents:** each field takes the candidate with the highest confidence (first
+  document on a tie), so a newer blurry document cannot override a clean older one. Conflicts are
+  reported, not hidden: `applicant_name_differs_across_documents` (also caps `confidence` at
+  0.50), `monthly_income_differs_across_documents`, `monthly_debt_payments_differs_across_documents`.
 - **v0.2:** `monthlyIncome` and `debtToIncomeRatio` are **not** inputs to the default
   model (its training data has no income). They reach the decision service as
   evidence only (section 6).
-- `warnings` examples: `ocr_low_quality_page_2`, `monthly_income_not_found`,
-  `multiple_income_candidates`.
-- **Confidence (draft rule):** minimum of the confidences of `monthlyIncome` and
-  `monthlyDebtPayments`; `0.0` if `monthlyIncome` is `null`. A top-level
-  `confidence` below the threshold sends the case to a human, which is the
-  intended fallback for bad scans.
+- **Confidence (draft rule, 0.3):** `0.0` if `monthlyIncome` is `null`; otherwise the minimum of the
+  `monthlyIncome` and `applicantName` confidences, capped at 0.50 if no name was found. (0.2 used
+  `monthlyDebtPayments` instead of the name; a missing debt line is normal, so it no longer drives
+  the score.) Per-field confidence = a fixed base per extraction rule x the lowest OCR word
+  confidence among the cells used. Both are **design constants, not calibrated probabilities**.
+  Text-layer PDFs have OCR confidence 1.0.
+- `needsReview` (**0.3, extra output**): `confidence < DOC_REVIEW_THRESHOLD` (env, default `0.6`,
+  placeholder). The backend still computes the final flag (section 1.7); this one is a convenience.
+- `warnings` codes used: `ocr_low_quality_page_N`, `no_text_found_page_N`, `page_limit_exceeded_first_6_read`,
+  `document_type_mismatch`, `applicant_name_not_found`, `employer_not_found`, `monthly_income_not_found`,
+  `monthly_debt_payments_not_found`, `average_balance_not_found`, `document_date_not_found`,
+  `<field>_low_confidence`, `multiple_income_candidates`, `income_components_mismatch` (the
+  earnings lines do not add up to the gross figure: income is nulled), `salary_credits_vary`,
+  `monthly_income_taken_from_net_or_earned`, `multiple_debt_lines_summed`, `date_derived_from_period`,
+  `average_balance_derived_from_month_end_balances`, and the three `*_differs_across_documents` codes.
+- **Errors:** unsupported file type, empty file, file over the size limit, more than 5 documents:
+  `422 invalid_input`. File not found, download failed or timed out (10 s), or a PDF/image that
+  cannot be opened: `422 file_unreachable`. OCR engine missing: `500 internal_error`. If any
+  document in a request fails, the whole request fails (the backend then marks the stage `failed`).
+- Extra, not part of the backend contract: `POST /v1/documents/extract/upload` takes one file as the
+  raw request body (for demos and curl); optional query parameters `documentType`, `requestId`,
+  `applicationId`, `assetId`. The response has the same shape (`applicationId` is `null` if not given).
 
 ---
 
@@ -421,20 +465,22 @@ no part labels), so the valuation service must accept `part: null` and price by
   "requestId": "req-0004",
   "applicationId": "app-0001",
   "service": "market",
-  "modelVersion": "market-0.0.0-stub",
+  "modelVersion": "market-1.0.0",
   "currency": "PKR",
   "marketPrice": 2400000,
+  "priceRange": { "low": 2200000, "high": 2600000 },
   "comparableCount": 12,
   "source": "live",
   "listingsFetchedAt": "2026-10-07T10:00:00Z",
   "repairDeduction": 85000,
   "adjustedValue": 2315000,
   "repairBreakdown": [
-    { "label": "dent", "part": null, "severity": "moderate", "cost": 85000 }
+    { "label": "dent", "part": null, "severity": "moderate", "cost": 85000, "isIllustrative": true }
   ],
   "unmappedDamage": [],
   "confidence": 0.60,
-  "warnings": []
+  "needsReview": false,
+  "warnings": ["repair_costs_illustrative"]
 }
 ```
 
@@ -448,6 +494,30 @@ no part labels), so the valuation service must accept `part: null` and price by
   (`damage_without_repair_cost`).
 - **Confidence (draft rule):** based on `comparableCount` and price spread;
   lowered when `source` is `cached` or `unmappedDamage` is non-empty.
+- **0.4 additions (new keys only):** `priceRange` (`low`/`high`, PKR; 25th-75th percentile of the
+  adjusted comparable prices, never narrower than +/-10% of the median); `needsReview` (service's own
+  flag: confidence below `CONFIDENCE_THRESHOLD`, fewer than 5 comparables, or unmapped damage);
+  `repairBreakdown[].isIllustrative` (copied from the `RepairCost` row; true means the cost is an
+  unverified estimate).
+- **Nulls (0.4):** if no comparable listing exists, `marketPrice`, `priceRange.low/high` and
+  `adjustedValue` are `null`, `confidence` is `0`, `needsReview` is `true` and the warning is
+  `no_comparables`. `repairDeduction` is still computed. Consumers must handle a null price.
+- **Implemented valuation (market-1.0.0):** comparables = same make+model within +/-1 model year
+  (widened to +/-2 if fewer than 5); each comparable price is adjusted to the target year and mileage
+  with shared slopes fitted on the listings; `marketPrice` = median of adjusted prices, rounded to
+  1,000 PKR. Prices are **asking prices** from one source and one scrape date; `source` is always
+  `cached`. `listingsFetchedAt` is the newest `scraped_at` in the sample (null if absent).
+- **Implemented confidence (market-1.0.0):** `0.9 x min(comparables/10, 1) x (1 - min(IQR/median, 0.5))`,
+  minus 0.05 for `cached`, minus 0.05 if `mileageKm` is null, capped at 0.55 if fewer than 5
+  comparables, minus 0.15 if `unmappedDamage` is non-empty. Design constants, a measure of data
+  support, not of price accuracy.
+- **Warning codes:** `no_comparables`, `few_comparables`, `mileage_not_provided`,
+  `damage_without_repair_cost`, `repair_costs_illustrative`, `repair_costs_from_csv_fallback`,
+  `market_sample_hand_entered`.
+- Every damage item received is priced; the service does not merge duplicates, so the backend should
+  not send the same physical damage from several photos twice.
+- `severity` for damage items is `minor` | `moderate` | `severe` (damage-service values); other values
+  give `422 invalid_input`. Unknown `label` values are accepted and go to `unmappedDamage`.
 
 ---
 
@@ -620,6 +690,10 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 10. **Age as a driver (new).** `applicantAge` carries about 12% of the model's total
     SHAP importance. Decide, and document, whether age should influence decisions at
     all (fairness).
+11. **Document rules checked on synthetic documents only (new).** Extraction was built and scored
+    on documents we generated (plus the structure of one real company slip). Real Pakistani bank
+    statements, other employers' slips and handwritten or stamped documents are untested. Report
+    the results as a test of the mechanism, not of real-world accuracy.
 
 ---
 
@@ -632,3 +706,5 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | 0.2-draft (notes) | Day 3 | Damage: `part` always null, severity threshold location, implemented confidence and warning codes, upload route; examples updated. No change to request/response shape. Sections 5 and 6 examples still show a part name for illustration; real damage output has `part: null` |
 | 0.2-draft (notes) | Day 4 | Examples in sections 5 and 6 now show `part: null` / `affectedParts: []` to match real damage output; section 5 states the valuation service must accept `part: null` and price by `label` + `severity`. No change to request/response shape. |
 | 0.2-draft (notes) | Day 4 | Open question 5 resolved: repair-cost matrix is a PostgreSQL table `RepairCost`; section 7 lists the new table in the proposed migration. No change to request/response shape. |
+| 0.3-draft | 2026-10-29 | Documents: new fields `employer`, `documentDate`; `documentType` adds `SALARY_SLIP`, `INCOME_LETTER`; confidence rule now uses income and name (not debt); extra output `needsReview`; extra route `POST /v1/documents/extract/upload`; multi-document rule, null-below-0.50 rule, warning codes, limits and error mapping specified; open question 11. Existing consumers only gain keys. |
+| 0.4-draft | 2026-10-29 | Market (section 5): new keys `priceRange`, `needsReview`, `repairBreakdown[].isIllustrative`; null-price rule when no comparables; implemented valuation and confidence rules, warning codes, error mapping. No existing key removed or changed; `modelVersion` example updated. Existing consumers only gain keys. |

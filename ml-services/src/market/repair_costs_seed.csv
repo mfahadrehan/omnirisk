@@ -1,19 +1,19 @@
 label,severity,costPkr,source,isIllustrative
-dent,minor,,,true
-dent,moderate,,,true
-dent,severe,,,true
-scratch,minor,,,true
-scratch,moderate,,,true
-scratch,severe,,,true
-crack,minor,,,true
-crack,moderate,,,true
-crack,severe,,,true
-glass_shatter,minor,,,true
-glass_shatter,moderate,,,true
-glass_shatter,severe,,,true
-lamp_broken,minor,,,true
-lamp_broken,moderate,,,true
-lamp_broken,severe,,,true
-tire_flat,minor,,,true
-tire_flat,moderate,,,true
-tire_flat,severe,,,true
+dent,minor,10000,ESTIMATE unverified - replace with workshop quote,true
+dent,moderate,28000,ESTIMATE unverified - replace with workshop quote,true
+dent,severe,65000,ESTIMATE unverified - replace with workshop quote,true
+scratch,minor,5000,ESTIMATE unverified - replace with workshop quote,true
+scratch,moderate,15000,ESTIMATE unverified - replace with workshop quote,true
+scratch,severe,35000,ESTIMATE unverified - replace with workshop quote,true
+crack,minor,8000,ESTIMATE unverified - replace with workshop quote,true
+crack,moderate,25000,ESTIMATE unverified - replace with workshop quote,true
+crack,severe,60000,ESTIMATE unverified - replace with workshop quote,true
+glass_shatter,minor,12000,ESTIMATE unverified - replace with workshop quote,true
+glass_shatter,moderate,25000,ESTIMATE unverified - replace with workshop quote,true
+glass_shatter,severe,55000,ESTIMATE unverified - replace with workshop quote,true
+lamp_broken,minor,8000,ESTIMATE unverified - replace with workshop quote,true
+lamp_broken,moderate,25000,ESTIMATE unverified - replace with workshop quote,true
+lamp_broken,severe,60000,ESTIMATE unverified - replace with workshop quote,true
+tire_flat,minor,1000,ESTIMATE unverified - replace with workshop quote,true
+tire_flat,moderate,18000,ESTIMATE unverified - replace with workshop quote,true
+tire_flat,severe,40000,ESTIMATE unverified - replace with workshop quote,true
