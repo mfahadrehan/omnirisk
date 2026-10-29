@@ -1,0 +1,267 @@
+{
+  "definitions": {
+    "monthlyIncome": "salary slip: gross monthly salary (layout C: 'Present Salary', the full-month entitlement, not Earned Salary or Net; layout D: 'Total Earnings'); bank statement: the monthly salary credit; income letter: gross (or average business) monthly income",
+    "monthlyDebtPayments": "monthly loan instalment shown on the document; null if none is shown",
+    "averageBalance": "bank statements only: mean of the month-end closing balances; null elsewhere",
+    "documentDate": "slip: date of issue/pay date; statement: statement date; letter: letter date (ISO 8601). Entries with dateDerivedFromPeriod=true (slip layouts C and D) print only a pay period, so the truth is the last day of that month and the extractor must say it is derived",
+    "employer": "slip/letter: employer or business name; statement: employer named on the salary credit",
+    "notes": "all data is invented; employer names are compared case-insensitively in the evaluation"
+  },
+  "documents": [
+    {
+      "file": "clean/salary_slip_01.pdf",
+      "documentType": "SALARY_SLIP",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Zeeshan Kamran Mirza",
+        "employer": "Acme Textiles (Pvt) Ltd",
+        "monthlyIncome": 145000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-09-28",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/salary_slip_02.pdf",
+      "documentType": "SALARY_SLIP",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Hina Farrukh Sheikh",
+        "employer": "Demo Motors Pakistan Pvt Ltd",
+        "monthlyIncome": 210000,
+        "monthlyDebtPayments": 32000,
+        "averageBalance": null,
+        "documentDate": "2026-08-31",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/salary_slip_03.png",
+      "documentType": "SALARY_SLIP",
+      "format": "image",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Rashid Mehmood Qazi",
+        "employer": "Sample Logistics Co.",
+        "monthlyIncome": 98500,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-09-30",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/salary_slip_04_scan.pdf",
+      "documentType": "SALARY_SLIP",
+      "format": "scanned_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Sana Tariq Bhatti",
+        "employer": "Northwind Pharma (Pvt) Ltd",
+        "monthlyIncome": 176000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-09-27",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/salary_slip_05.pdf",
+      "documentType": "SALARY_SLIP",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": true,
+      "fields": {
+        "applicantName": "Usman Adeel Khokhar",
+        "employer": "Harbor Gate Industries (Pvt.) Ltd.",
+        "monthlyIncome": 112400,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-07-31",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/salary_slip_06.pdf",
+      "documentType": "SALARY_SLIP",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": true,
+      "fields": {
+        "applicantName": "Mariam Zafar Hashmi",
+        "employer": "Crescent Valley Foods (Pvt) Ltd",
+        "monthlyIncome": 134000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-09-30",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/bank_statement_01.pdf",
+      "documentType": "BANK_STATEMENT",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Imran Latif Chaudhry",
+        "employer": "Acme Textiles (Pvt) Ltd",
+        "monthlyIncome": 152000,
+        "monthlyDebtPayments": null,
+        "averageBalance": 398280,
+        "documentDate": "2026-10-01",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/bank_statement_02.pdf",
+      "documentType": "BANK_STATEMENT",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Ayesha Naveed Gill",
+        "employer": "Demo Motors Pakistan Pvt Ltd",
+        "monthlyIncome": 235000,
+        "monthlyDebtPayments": 41000,
+        "averageBalance": 556070,
+        "documentDate": "2026-10-02",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/bank_statement_03.png",
+      "documentType": "BANK_STATEMENT",
+      "format": "image",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Tariq Aziz Rana",
+        "employer": "Sample Logistics Co.",
+        "monthlyIncome": 118000,
+        "monthlyDebtPayments": null,
+        "averageBalance": 262567,
+        "documentDate": "2026-10-01",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/bank_statement_04_scan.pdf",
+      "documentType": "BANK_STATEMENT",
+      "format": "scanned_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Nadia Shahid Malik",
+        "employer": "Northwind Pharma (Pvt) Ltd",
+        "monthlyIncome": 189500,
+        "monthlyDebtPayments": null,
+        "averageBalance": 492880,
+        "documentDate": "2026-10-03",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/income_letter_01.pdf",
+      "documentType": "INCOME_LETTER",
+      "format": "text_pdf",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Kamran Yousuf Dar",
+        "employer": "Demo Motors Pakistan Pvt Ltd",
+        "monthlyIncome": 265000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-10-12",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "clean/income_letter_02.png",
+      "documentType": "INCOME_LETTER",
+      "format": "image",
+      "degradation": null,
+      "sourceFile": null,
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Faisal Anwar Butt",
+        "employer": "Butt Auto Parts Traders",
+        "monthlyIncome": 320000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-10-14",
+        "employmentStatus": "SELF_EMPLOYED"
+      }
+    },
+    {
+      "file": "degraded/salary_slip_03_blurry.jpg",
+      "documentType": "SALARY_SLIP",
+      "format": "image",
+      "degradation": "blurry",
+      "sourceFile": "clean/salary_slip_03.png",
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Rashid Mehmood Qazi",
+        "employer": "Sample Logistics Co.",
+        "monthlyIncome": 98500,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-09-30",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "degraded/bank_statement_03_rotated.jpg",
+      "documentType": "BANK_STATEMENT",
+      "format": "image",
+      "degradation": "rotated",
+      "sourceFile": "clean/bank_statement_03.png",
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Tariq Aziz Rana",
+        "employer": "Sample Logistics Co.",
+        "monthlyIncome": 118000,
+        "monthlyDebtPayments": null,
+        "averageBalance": 262567,
+        "documentDate": "2026-10-01",
+        "employmentStatus": "SALARIED"
+      }
+    },
+    {
+      "file": "degraded/income_letter_02_lowcontrast.jpg",
+      "documentType": "INCOME_LETTER",
+      "format": "image",
+      "degradation": "low_contrast",
+      "sourceFile": "clean/income_letter_02.png",
+      "dateDerivedFromPeriod": false,
+      "fields": {
+        "applicantName": "Faisal Anwar Butt",
+        "employer": "Butt Auto Parts Traders",
+        "monthlyIncome": 320000,
+        "monthlyDebtPayments": null,
+        "averageBalance": null,
+        "documentDate": "2026-10-14",
+        "employmentStatus": "SELF_EMPLOYED"
+      }
+    }
+  ]
+}
