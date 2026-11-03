@@ -1,7 +1,7 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.4-draft` (market section: additive keys on Day 6-7; other sections unchanged)
-**Last updated:** 2026-10-29
+**Contract version:** `0.5-draft` (decision section 6: additive optional keys; other sections unchanged)
+**Last updated:** 2026-11-03
 **Defined by:** AI/ML side (Fahad). **Consumed by:** backend (partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
@@ -544,21 +544,27 @@ Each stage block is `null` if that stage failed or was skipped.
   },
   "damage": {
     "summary": { "damageCount": 1, "overallSeverity": "moderate", "affectedParts": [] },
-    "confidence": 0.55
+    "confidence": 0.55,
+    "warnings": ["low_light_image"]
   },
   "extraction": {
     "monthlyIncome": 150000,
     "monthlyDebtPayments": null,
     "debtToIncomeRatio": null,
     "employmentStatus": "SALARIED",
-    "confidence": 0.0
+    "confidence": 0.0,
+    "needsReview": true,
+    "warnings": ["monthly_debt_payments_not_found"]
   },
   "valuation": {
     "marketPrice": 2400000,
     "repairDeduction": 85000,
     "adjustedValue": 2315000,
     "comparableCount": 12,
-    "confidence": 0.60
+    "confidence": 0.60,
+    "needsReview": false,
+    "repairCostsIllustrative": true,
+    "warnings": ["repair_costs_illustrative"]
   },
   "defaultRisk": {
     "defaultProbability": 0.23,
@@ -566,11 +572,24 @@ Each stage block is `null` if that stage failed or was skipped.
     "topFactors": [
       { "feature": "loanToValue", "value": 0.78, "contribution": 0.06, "direction": "increases_risk" }
     ],
-    "confidence": 0.64
+    "confidence": 0.64,
+    "warnings": []
   }
 }
 ```
 `stageStatus` values: `ok` | `failed` | `skipped`.
+
+**0.5 additions (request, all optional, new keys only):**
+- `damage.warnings`, `extraction.warnings`, `valuation.warnings`, `defaultRisk.warnings`: copied
+  unchanged from the stage responses (`string[]`). A missing key is treated as `[]`.
+- `extraction.needsReview` and `valuation.needsReview`: the stage's own flag, copied from the
+  documents and market responses (sections 3 and 5). A missing key is treated as unknown (`null`).
+- `valuation.repairCostsIllustrative` (boolean): `true` if any `repairBreakdown[].isIllustrative`
+  is `true` (the repair costs are unverified estimates). A missing key is treated as unknown.
+- **Nulls in the valuation block:** `valuation.marketPrice`, `valuation.adjustedValue` and
+  `valuation.comparableCount` can be `null` / `0` when the market service found no comparable
+  listings (warning `no_comparables`, section 5). The decision service must handle this; it is
+  not an error.
 
 ### Response `200`
 ```json
@@ -593,7 +612,7 @@ Each stage block is `null` if that stage failed or was skipped.
   "narrative": "Short plain-language summary of the decision, at most ~120 words.",
   "loanToAdjustedValue": 0.78,
   "confidence": 0.52,
-  "warnings": ["low_confidence_inputs"]
+  "warnings": ["low_confidence_inputs", "repair_costs_illustrative"]
 }
 ```
 
@@ -603,6 +622,17 @@ Each stage block is `null` if that stage failed or was skipped.
 - `reasons[].impact`: `increases_risk` | `decreases_risk` | `neutral`. 2–6 items,
   each tied to a real input (no free-floating claims).
 - `llmModel`: read from env `GEMINI_MODEL`; not hard-coded in the contract.
+- **0.5: `loanToAdjustedValue` is nullable.** It is `null` when `valuation.adjustedValue` is `null`
+  or the valuation stage is not `ok` (a number is never invented), with warning
+  `loan_to_value_unavailable`.
+- **0.5: what the decision must say.** `reasons` and `narrative` must state, when true: the market
+  price is unavailable (`valuation_unavailable`); the valuation or the documents are flagged
+  `needsReview`; the repair costs are illustrative estimates (`repair_costs_illustrative`); a stage
+  failed or was skipped. A null price pushes the recommendation towards `REVIEW`, never `APPROVE`.
+- **0.5: warning codes (draft):** `low_confidence_inputs`, `stage_failed`, `stage_skipped`,
+  `valuation_unavailable`, `loan_to_value_unavailable`, `repair_costs_illustrative`,
+  `valuation_needs_review`, `documents_need_review`. Codes are snake_case; the list may grow
+  without a contract change, the field is fixed.
 - `needsHumanReview`: the service's own flag; the backend ORs it with its own
   rules (section 1.7).
 - `confidence` (draft rule): never higher than the **lowest** confidence among
@@ -632,6 +662,9 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 |---|---|
 | `damageResult` (Json) | full damage response |
 | `extractionResult` (Json) | full documents response |
+| `valuationResult` (Json) | full market response |
+| `defaultResult` (Json) | full default-risk response |
+| `decisionResult` (Json) | full decision response |
 | `defaultScore` | `defaultRisk.defaultProbability` |
 | `marketPrice` | `valuation.marketPrice` (baseline; `adjustedValue` lives in `valuationResult`) |
 | `riskScore` | `decision.riskScore` |
@@ -639,7 +672,9 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | `confidence` | `decision.confidence` |
 | `needsHumanReview` | backend-computed (section 1.7) |
 
-**Schema gaps found while writing this contract (proposed Day 2 migration):**
+**Schema gaps found while writing this contract (resolved: migration
+`20261027085557_repair_cost_and_result_columns`, applied on Day 4; the partner runs it with
+`npx prisma migrate dev`):**
 - `Assessment.valuationResult Json?`, `defaultResult Json?` and
   `decisionResult Json?`: without them the SHAP factors, repair breakdown and
   decision reasons (needed for the explainability screen) have nowhere to live.
@@ -648,17 +683,15 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
   change without a migration each time.
 - **Day 4:** new table `RepairCost` (`id`, `label`, `severity`, `costPkr Int?`,
   `source String?`, `isIllustrative Boolean`, `updatedAt`, unique on `label` +
-  `severity`). To be created in the **same migration** as the columns above, when the
-  market service starts; the partner reviews it.
+  `severity`). Created in the **same migration** as the columns above (done).
 
 ---
 
 ## 8. Open questions and assumptions
 
-1. **Damage taxonomy (still open).** CarDD is downloaded (4,000 images: 2,816 train,
-   810 val, 374 test). Its class list and annotation details are to be verified on
-   Day 3. No severity or part labels are expected, so `part` may stay `null` and
-   `severity` is derived from `areaRatio`.
+1. **Damage taxonomy: resolved (Day 3).** CarDD verified: 4,000 images (2,816 train, 810 val,
+   374 test), 6 classes (`dent`, `scratch`, `crack`, `glass_shatter`, `lamp_broken`, `tire_flat`).
+   It has no part labels, so `part` is `null`, and `severity` is derived from `areaRatio`.
 2. **Default-risk features: resolved in v0.2** (section 4). Remaining dependency: the
    application form must collect `applicantAge`, `employmentType`, `creditScore`,
    `activeLoanCount`, `delinquentAccountCount`, `creditHistoryMonths`
@@ -708,3 +741,4 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | 0.2-draft (notes) | Day 4 | Open question 5 resolved: repair-cost matrix is a PostgreSQL table `RepairCost`; section 7 lists the new table in the proposed migration. No change to request/response shape. |
 | 0.3-draft | 2026-10-29 | Documents: new fields `employer`, `documentDate`; `documentType` adds `SALARY_SLIP`, `INCOME_LETTER`; confidence rule now uses income and name (not debt); extra output `needsReview`; extra route `POST /v1/documents/extract/upload`; multi-document rule, null-below-0.50 rule, warning codes, limits and error mapping specified; open question 11. Existing consumers only gain keys. |
 | 0.4-draft | 2026-10-29 | Market (section 5): new keys `priceRange`, `needsReview`, `repairBreakdown[].isIllustrative`; null-price rule when no comparables; implemented valuation and confidence rules, warning codes, error mapping. No existing key removed or changed; `modelVersion` example updated. Existing consumers only gain keys. |
+| 0.5-draft | 2026-11-03 | Decision (section 6), request: optional keys `damage.warnings`, `extraction.warnings`, `extraction.needsReview`, `valuation.warnings`, `valuation.needsReview`, `valuation.repairCostsIllustrative`, `defaultRisk.warnings`; valuation nulls documented. Response: `loanToAdjustedValue` may be `null`; draft warning codes and the "what the decision must say" rule. Section 7 mapping gains `valuationResult`, `defaultResult`, `decisionResult`; stale text in sections 7 and 8 (question 1) fixed. No existing key removed or changed. Existing consumers only gain keys. |
