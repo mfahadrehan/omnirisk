@@ -1,8 +1,8 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.5-draft` (decision section 6: additive optional keys; other sections unchanged)
-**Last updated:** 2026-11-03
-**Defined by:** AI/ML side (Fahad). **Consumed by:** backend (partner).
+**Contract version:** `0.6-draft` (decision section 6 response: additive keys; other sections unchanged)
+**Last updated:** 2026-11-10
+**Defined by:** AI/ML side (Fahad). **Consumed by:** backend orchestration (also Fahad; there is no separate partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
 > below, gets a line in the Changelog (section 9), and the updated file is
@@ -597,10 +597,11 @@ Each stage block is `null` if that stage failed or was skipped.
   "requestId": "req-0005",
   "applicationId": "app-0001",
   "service": "decision",
-  "modelVersion": "decision-0.0.0-stub",
-  "llmModel": "<value of GEMINI_MODEL at call time>",
+  "modelVersion": "decision-rules-1.0.0",
+  "reasoner": "stub",
+  "llmModel": null,
   "stageStatus": { "damage": "ok", "documents": "ok", "valuation": "ok", "defaultRisk": "ok" },
-  "riskScore": 41,
+  "riskScore": 58,
   "recommendation": "REVIEW",
   "needsHumanReview": true,
   "reasons": [
@@ -611,17 +612,31 @@ Each stage block is `null` if that stage failed or was skipped.
   ],
   "narrative": "Short plain-language summary of the decision, at most ~120 words.",
   "loanToAdjustedValue": 0.78,
-  "confidence": 0.52,
-  "warnings": ["low_confidence_inputs", "repair_costs_illustrative"]
+  "confidence": 0.0,
+  "warnings": ["low_confidence_inputs", "repair_costs_illustrative", "documents_need_review", "reasoner_is_stub"],
+  "scoreBreakdown": {
+    "baseScore": 46.0,
+    "defaultProbabilityUsed": 0.23,
+    "usedFallbackProbability": false,
+    "adjustments": [
+      { "rule": "damage_severity", "points": 8, "detail": "overall damage severity is moderate" },
+      { "rule": "low_confidence", "points": 2, "detail": "damage confidence 0.55 is below 0.6" },
+      { "rule": "low_confidence", "points": 2, "detail": "documents confidence 0.00 is below 0.6" }
+    ],
+    "reviewGates": ["documents_need_review", "low_confidence:damage", "low_confidence:documents"]
+  }
 }
 ```
+(The `riskScore`, `scoreBreakdown`, `confidence` and review gates in this example were checked against
+`python -m src.decision.scoring` on the contract example inputs (2026-11-10). `reasons` and `narrative`
+are illustrative text. Real scenario outputs are in `docs/results/decision_service_results.md`.)
 
 ### Field notes
 - `recommendation`: `APPROVE` | `REVIEW` | `REJECT` (maps to the Prisma enum).
 - `riskScore`: `0–100`, higher = riskier.
 - `reasons[].impact`: `increases_risk` | `decreases_risk` | `neutral`. 2–6 items,
   each tied to a real input (no free-floating claims).
-- `llmModel`: read from env `GEMINI_MODEL`; not hard-coded in the contract.
+- `llmModel`: read from env `GEMINI_MODEL` when `reasoner` is `gemini`; `null` when `reasoner` is `stub`. Not hard-coded in the contract.
 - **0.5: `loanToAdjustedValue` is nullable.** It is `null` when `valuation.adjustedValue` is `null`
   or the valuation stage is not `ok` (a number is never invented), with warning
   `loan_to_value_unavailable`.
@@ -640,6 +655,31 @@ Each stage block is `null` if that stage failed or was skipped.
   skipped stage.
 - If Gemini returns invalid JSON after retries, the service returns `502
   upstream_error`. It must **not** invent a score.
+
+### 0.6 additions (response only, new keys and codes; implemented in `decision-rules-1.0.0`)
+- `reasoner`: `stub` | `gemini`. Which component wrote `reasons` and `narrative`. Stub text comes from fixed
+  templates and must never be shown as AI reasoning; the warning `reasoner_is_stub` is added when it is `stub`.
+- `scoreBreakdown`: `{ baseScore, defaultProbabilityUsed, usedFallbackProbability, adjustments[], reviewGates[] }`.
+  `adjustments[]` items are `{ rule, points, detail }`; `reviewGates[]` lists the reasons a review was forced.
+- New warning codes: `default_risk_unavailable`, `default_risk_out_of_range`, `reasoner_is_stub`.
+- `needsHumanReview` = reasoner flag OR rule flag OR service confidence below `CONFIDENCE_THRESHOLD`.
+  The reasoner (stub or Gemini) can never lower the flag.
+- **Score and recommendation come only from deterministic rules** (`scoring.py`, constants in `config.py`),
+  never from the language model. **All constants are design choices, not measured values.**
+  - Base = `defaultProbability` / 0.50 x 100. If default risk is unavailable, the training default rate
+    0.2171 is used, the recommendation is forced to `REVIEW`, and the warning `default_risk_unavailable` is added.
+  - Damage severity: none 0, minor +3, moderate +8, severe +15, plus 1 per extra damage item (cap 4).
+  - Loan-to-adjusted-value: below 0.6 gives -3; 0.6-0.8 gives 0; 0.8-1.0 gives +5; 1.0-1.2 gives +10;
+    above 1.2 gives +15. Kept small because it partly repeats the default model's `loanToValue`.
+  - Uncertainty points for a failed, skipped or missing stage (damage 5, documents 3, valuation 8) or a used
+    stage with confidence below 0.6 (2 each), capped at 12.
+  - `APPROVE` needs score 35 or below, `REJECT` needs 70 or above, **both only when no review gate applies**;
+    otherwise `REVIEW`.
+  - Review gates: a failed, skipped or missing stage; a null market price; `documents.needsReview`;
+    `valuation.needsReview`; any used stage below `CONFIDENCE_THRESHOLD`; default risk unavailable; a
+    default-model input outside its training range (`feature_out_of_range_*`).
+  - Service `confidence` = lowest confidence among used stages, minus 0.10 per unavailable stage, floor 0.
+- Fixed: the section 6 response example now shows `confidence` 0.0, consistent with an input stage at 0.0.
 
 ### Implementation guidance (not contractual)
 To keep the score defensible in the viva, anchor `riskScore` on
@@ -742,3 +782,4 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | 0.3-draft | 2026-10-29 | Documents: new fields `employer`, `documentDate`; `documentType` adds `SALARY_SLIP`, `INCOME_LETTER`; confidence rule now uses income and name (not debt); extra output `needsReview`; extra route `POST /v1/documents/extract/upload`; multi-document rule, null-below-0.50 rule, warning codes, limits and error mapping specified; open question 11. Existing consumers only gain keys. |
 | 0.4-draft | 2026-10-29 | Market (section 5): new keys `priceRange`, `needsReview`, `repairBreakdown[].isIllustrative`; null-price rule when no comparables; implemented valuation and confidence rules, warning codes, error mapping. No existing key removed or changed; `modelVersion` example updated. Existing consumers only gain keys. |
 | 0.5-draft | 2026-11-03 | Decision (section 6), request: optional keys `damage.warnings`, `extraction.warnings`, `extraction.needsReview`, `valuation.warnings`, `valuation.needsReview`, `valuation.repairCostsIllustrative`, `defaultRisk.warnings`; valuation nulls documented. Response: `loanToAdjustedValue` may be `null`; draft warning codes and the "what the decision must say" rule. Section 7 mapping gains `valuationResult`, `defaultResult`, `decisionResult`; stale text in sections 7 and 8 (question 1) fixed. No existing key removed or changed. Existing consumers only gain keys. |
+| 0.6-draft | 2026-11-05 (saved to repo 2026-11-10) | Decision (section 6), response only: new keys `reasoner` (`stub` \| `gemini`) and `scoreBreakdown`; `llmModel` is `null` for the stub; new warning codes `default_risk_unavailable`, `default_risk_out_of_range`, `reasoner_is_stub`; `needsHumanReview` rule written down; implemented score rules and review gates written down; response example `confidence` fixed to 0.0. No existing key removed or changed. Existing consumers only gain keys. |
