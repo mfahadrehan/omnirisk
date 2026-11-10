@@ -27,6 +27,15 @@ enum AssetType {
   AUDIO
 }
 
+// Values match the documents service contract (section 3).
+enum DocumentType {
+  BANK_STATEMENT
+  SALARY_SLIP
+  INCOME_LETTER
+  LOAN_APPLICATION
+  UNKNOWN
+}
+
 enum Recommendation {
   APPROVE
   REVIEW
@@ -51,21 +60,28 @@ model Application {
   vehicleMake      String?
   vehicleModel     String?
   vehicleYear      Int?
+  vehicleMileageKm Int? // optional, used by the valuation service
   applicantProfile Json? // form features for default-risk (age, employment type, credit score, ...)
   createdAt        DateTime          @default(now())
   assets           Asset[]
   assessment       Assessment?
 
   @@index([applicantId])
+  @@index([status])
 }
 
 model Asset {
-  id            String      @id @default(uuid())
+  id            String        @id @default(uuid())
   applicationId String
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   type          AssetType
-  fileUrl       String
-  createdAt     DateTime    @default(now())
+  documentType  DocumentType? // only for DOCUMENT assets
+  fileUrl       String // http URL the Python services download
+  storedName    String? // file name on disk in the uploads folder
+  originalName  String?
+  mimeType      String?
+  sizeBytes     Int?
+  createdAt     DateTime      @default(now())
 
   @@index([applicationId])
 }
@@ -85,7 +101,13 @@ model Assessment {
   recommendation   Recommendation?
   confidence       Float?
   needsHumanReview Boolean         @default(false)
+  pipelineMeta     Json? // per-stage status/errors, timings (ms), requestIds, why the backend flagged review
+  reviewerDecision Recommendation? // human decision: APPROVE or REJECT only (checked in the API)
+  reviewerNote     String?
+  reviewedAt       DateTime?
   createdAt        DateTime        @default(now())
+
+  @@index([needsHumanReview])
 }
 
 model RepairCost {
