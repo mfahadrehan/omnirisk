@@ -1,0 +1,185 @@
+{
+  "case": "light-damage",
+  "startedAt": "2026-11-11T14:13:59.778Z",
+  "health": [
+    [
+      "damage",
+      8001,
+      "DOWN"
+    ],
+    [
+      "documents",
+      8002,
+      "DOWN"
+    ],
+    [
+      "default-risk",
+      8003,
+      "DOWN"
+    ],
+    [
+      "decision",
+      8004,
+      "DOWN"
+    ],
+    [
+      "market",
+      8005,
+      "DOWN"
+    ]
+  ],
+  "clientTimingsMs": {
+    "create": 951,
+    "upload": 127,
+    "assess": 417,
+    "readBack": 15
+  },
+  "application": {
+    "id": "597b58e4-098f-4dd9-bacd-7d810f0b503e",
+    "status": "PENDING_REVIEW",
+    "createdAt": "2026-11-11T14:14:00.836Z",
+    "loanAmount": 3000000,
+    "vehicle": {
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2018,
+      "mileageKm": 70000
+    },
+    "applicantProfile": {
+      "age": 34,
+      "creditScore": 710,
+      "employmentType": "SALARIED",
+      "activeLoanCount": 1,
+      "creditHistoryMonths": 48,
+      "delinquentAccountCount": 0
+    },
+    "assets": [
+      {
+        "id": "217585e8-3b09-4883-9058-7b53f23408fd",
+        "type": "CAR_IMAGE",
+        "documentType": null,
+        "fileUrl": "http://localhost:4000/uploads/9aee5189-26b3-4e72-be1b-db01db0656d1.jpg",
+        "originalName": "002138.jpg",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 166259
+      },
+      {
+        "id": "f432d5cd-e19c-4768-8230-0cdc75f97884",
+        "type": "DOCUMENT",
+        "documentType": "SALARY_SLIP",
+        "fileUrl": "http://localhost:4000/uploads/6378c8c1-fbdf-467b-99fa-73bbe82bdc30.pdf",
+        "originalName": "salary_slip_05.pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": 3111
+      }
+    ],
+    "assessment": {
+      "id": "b3b4107f-a8ce-43e3-bcd1-4a7b35010874",
+      "createdAt": "2026-11-11T14:14:01.453Z",
+      "recommendation": null,
+      "riskScore": null,
+      "confidence": null,
+      "needsHumanReview": true,
+      "defaultScore": null,
+      "marketPrice": null,
+      "damageResult": null,
+      "extractionResult": null,
+      "valuationResult": null,
+      "defaultResult": null,
+      "decisionResult": null,
+      "pipelineMeta": {
+        "notes": [
+          "damage_failed: valuation priced with no damage items"
+        ],
+        "stages": {
+          "damage": {
+            "ms": 338,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "c11a3b43-b8e2-4b59-8991-68b847b20663"
+          },
+          "decision": {
+            "ms": 8,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "01c39315-84f9-4371-be2c-5598a509a02d"
+          },
+          "documents": {
+            "ms": 107,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "1589e447-4522-46c3-a338-4b95cde66207"
+          },
+          "valuation": {
+            "ms": 8,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "fb1fdbf7-399d-4eb7-bebc-41ef7484f608"
+          },
+          "defaultRisk": {
+            "ms": 8,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "513df579-4f79-4d77-bb06-e876205d0c57"
+          }
+        },
+        "totalMs": 365,
+        "assessedAt": "2026-11-11T14:14:01.434Z",
+        "stageStatus": {
+          "damage": "failed",
+          "decision": "failed",
+          "documents": "failed",
+          "valuation": "failed",
+          "defaultRisk": "failed"
+        },
+        "reviewReasons": [
+          "stage_failed:damage",
+          "stage_failed:documents",
+          "stage_failed:valuation",
+          "stage_failed:defaultRisk",
+          "stage_failed:decision",
+          "human_final_check_policy"
+        ],
+        "humanFinalCheck": true,
+        "confidenceThreshold": 0.6,
+        "loanToValueComputed": null
+      },
+      "review": {
+        "decision": null,
+        "note": null,
+        "reviewedAt": null,
+        "action": null
+      }
+    }
+  }
+}

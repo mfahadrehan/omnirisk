@@ -35,3 +35,6 @@ Thumbs.db
 ml-services/data/
 ml-services/models/
 .ipynb_checkpoints/
+
+# start-all.ps1 window process ids
+scripts/.pids

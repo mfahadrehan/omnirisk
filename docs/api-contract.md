@@ -1,7 +1,7 @@
 # OmniRisk: AI Service API Contract
 
-**Contract version:** `0.6-draft` (decision section 6 response: additive keys; other sections unchanged)
-**Last updated:** 2026-11-10
+**Contract version:** `0.7-draft` (backend behaviour in section 1.7 and the section 7 mapping; no service request/response shape changed)
+**Last updated:** 2026-11-11
 **Defined by:** AI/ML side (Fahad). **Consumed by:** backend orchestration (also Fahad; there is no separate partner).
 
 > **Change rule:** any change to a request/response shape bumps the version
@@ -124,6 +124,30 @@ Backend behaviour:
   stage `confidence < CONFIDENCE_THRESHOLD`; `recommendation == "REVIEW"`.
 - `CONFIDENCE_THRESHOLD` env, default `0.6`. *Placeholder, to be tuned on
   validation data, not a measured value.*
+
+**0.7: backend orchestration rules (as implemented in `backend/src/pipeline.ts`):**
+- **Human final check (policy).** With env `HUMAN_FINAL_CHECK` on (default `true`), the backend sets
+  `needsHumanReview = true` on **every** assessment and adds the review reason `human_final_check_policy`.
+  Nothing is final until a human reviewer approves or overrides it: the application status is
+  `PENDING_REVIEW` after assessment and becomes `APPROVED` or `REJECTED` only after the review.
+  The real signals (failed or skipped stage, low confidence, a `REVIEW` recommendation, the decision
+  service's own flag) are still recorded as separate reasons in `Assessment.pipelineMeta.reviewReasons`,
+  so a routine check can be told apart from an urgent one. With `HUMAN_FINAL_CHECK=false` only the
+  rules above apply and a clean `APPROVE` or `REJECT` is final without a human. This was decided
+  because a weak model (default-model test ROC-AUC 0.62) must not deny or grant a loan on its own.
+- **A skipped stage also forces review** (the rules above name only `failed`). The decision service does the same.
+- **Retries:** one retry per call, only after a connection error or an HTTP 5xx. Timeouts and 4xx answers are not retried.
+- **Duplicate damage:** only the detections of the one photo with the most detections (tie: higher image
+  confidence, then the first photo) are sent to the valuation service, so the same physical damage
+  seen in several photos is not priced twice. Damage visible only in other photos is not priced (an upward
+  bias in the valuation). The decision service still receives the damage service's own summary.
+- **Damage stage failed or skipped:** the valuation is still called, with no damage items, and the case is
+  flagged for review.
+- **`loanToValue` above 2:** the default-risk service rejects values outside `0-2` (section 4), so that stage
+  is recorded `skipped` (not sent as `null`) and the case is flagged for review. The decision service then
+  uses its fallback probability and the warning `default_risk_unavailable` (section 6).
+- **Decision stage failed or invalid:** the assessment is saved with no score and no recommendation (never invented)
+  and flagged for review.
 
 ---
 
@@ -710,7 +734,14 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | `riskScore` | `decision.riskScore` |
 | `recommendation` | `decision.recommendation` |
 | `confidence` | `decision.confidence` |
-| `needsHumanReview` | backend-computed (section 1.7) |
+| `needsHumanReview` | backend-computed (section 1.7); always `true` while `HUMAN_FINAL_CHECK` is on |
+| `pipelineMeta` (Json) | backend: per-stage status, error, attempts, ms and `requestId`; `reviewReasons`; notes; `loanToValueComputed`; `assessedAt` |
+| `reviewerDecision`, `reviewerNote`, `reviewedAt` | `PATCH /api/applications/:id/review` (`APPROVE` or `REJECT`; a note is required unless the human confirms the system's `APPROVE`/`REJECT`) |
+
+**0.7 schema additions (migration `20261110085047_uploads_and_review`, backend-only):** `DocumentType` enum;
+`Asset.documentType`, `storedName`, `originalName`, `mimeType`, `sizeBytes`; `Application.vehicleMileageKm`;
+`Assessment.pipelineMeta`, `reviewerDecision`, `reviewerNote`, `reviewedAt`. Login is not implemented: every
+application belongs to one fixed demo user.
 
 **Schema gaps found while writing this contract (resolved: migration
 `20261027085557_repair_cost_and_result_columns`, applied on Day 4; the partner runs it with
@@ -783,3 +814,4 @@ example no bureau history plus an out-of-range input), say so and prefer `REVIEW
 | 0.4-draft | 2026-10-29 | Market (section 5): new keys `priceRange`, `needsReview`, `repairBreakdown[].isIllustrative`; null-price rule when no comparables; implemented valuation and confidence rules, warning codes, error mapping. No existing key removed or changed; `modelVersion` example updated. Existing consumers only gain keys. |
 | 0.5-draft | 2026-11-03 | Decision (section 6), request: optional keys `damage.warnings`, `extraction.warnings`, `extraction.needsReview`, `valuation.warnings`, `valuation.needsReview`, `valuation.repairCostsIllustrative`, `defaultRisk.warnings`; valuation nulls documented. Response: `loanToAdjustedValue` may be `null`; draft warning codes and the "what the decision must say" rule. Section 7 mapping gains `valuationResult`, `defaultResult`, `decisionResult`; stale text in sections 7 and 8 (question 1) fixed. No existing key removed or changed. Existing consumers only gain keys. |
 | 0.6-draft | 2026-11-05 (saved to repo 2026-11-10) | Decision (section 6), response only: new keys `reasoner` (`stub` \| `gemini`) and `scoreBreakdown`; `llmModel` is `null` for the stub; new warning codes `default_risk_unavailable`, `default_risk_out_of_range`, `reasoner_is_stub`; `needsHumanReview` rule written down; implemented score rules and review gates written down; response example `confidence` fixed to 0.0. No existing key removed or changed. Existing consumers only gain keys. |
+| 0.7-draft | 2026-11-11 | Backend behaviour only (section 1.7 and section 7); **no service request or response shape changed.** New: human-final-check policy (`HUMAN_FINAL_CHECK`, default on: every assessment goes to a human before it is final; reason `human_final_check_policy`); written down: skipped stage forces review, one retry rule, one-photo damage rule, valuation with no damage items when damage fails, `loanToValue` above 2 skips default risk, failed decision stage saves no score. Section 7 mapping gains `pipelineMeta` and the reviewer columns; 0.7 schema additions listed. |

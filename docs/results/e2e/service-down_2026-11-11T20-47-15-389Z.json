@@ -1,0 +1,397 @@
+{
+  "case": "service-down",
+  "startedAt": "2026-11-11T20:47:15.389Z",
+  "health": [
+    [
+      "damage",
+      8001,
+      "UP damage-yolo11n-1.0.0"
+    ],
+    [
+      "documents",
+      8002,
+      "UP doc-extract-rules-1.0.0"
+    ],
+    [
+      "default-risk",
+      8003,
+      "UP default-rf-1.0.0"
+    ],
+    [
+      "decision",
+      8004,
+      "UP decision-rules-1.0.0"
+    ],
+    [
+      "market",
+      8005,
+      "DOWN"
+    ]
+  ],
+  "clientTimingsMs": {
+    "create": 229,
+    "upload": 53,
+    "assess": 565,
+    "readBack": 6
+  },
+  "application": {
+    "id": "4e9e8b0e-7bae-4f56-a86d-0e4bec166a1d",
+    "status": "PENDING_REVIEW",
+    "createdAt": "2026-11-11T20:47:15.786Z",
+    "loanAmount": 3000000,
+    "vehicle": {
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2018,
+      "mileageKm": 70000
+    },
+    "applicantProfile": {
+      "age": 34,
+      "creditScore": 710,
+      "employmentType": "SALARIED",
+      "activeLoanCount": 1,
+      "creditHistoryMonths": 48,
+      "delinquentAccountCount": 0
+    },
+    "assets": [
+      {
+        "id": "cbce2775-b1b9-4a25-aa44-75baea544aa7",
+        "type": "CAR_IMAGE",
+        "documentType": null,
+        "fileUrl": "http://localhost:4000/uploads/3f247de2-33a9-4ec2-a8ea-45a78728b412.jpg",
+        "originalName": "002138.jpg",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 166259
+      },
+      {
+        "id": "78e9e47a-8ce0-42fd-bf96-a2f829b409da",
+        "type": "DOCUMENT",
+        "documentType": "SALARY_SLIP",
+        "fileUrl": "http://localhost:4000/uploads/55dbb0b7-d20b-4a97-8eb7-0e9160d48125.pdf",
+        "originalName": "salary_slip_05.pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": 3111
+      }
+    ],
+    "assessment": {
+      "id": "316259bd-a225-432a-a7b1-2a7c82579884",
+      "createdAt": "2026-11-11T20:47:16.393Z",
+      "recommendation": "REVIEW",
+      "riskScore": 38,
+      "confidence": 0.7,
+      "needsHumanReview": true,
+      "defaultScore": 0.1339,
+      "marketPrice": null,
+      "damageResult": {
+        "images": [
+          {
+            "assetId": "cbce2775-b1b9-4a25-aa44-75baea544aa7",
+            "confidence": 0.8958,
+            "detections": [
+              {
+                "bbox": [
+                  0.5813,
+                  0.4814,
+                  0.1515,
+                  0.121
+                ],
+                "part": null,
+                "label": "scratch",
+                "score": 0.8958,
+                "severity": "minor",
+                "areaRatio": 0.0183
+              }
+            ],
+            "qualityFlags": []
+          }
+        ],
+        "service": "damage",
+        "summary": {
+          "damageCount": 1,
+          "affectedParts": [],
+          "overallSeverity": "minor"
+        },
+        "warnings": [],
+        "requestId": "d49757d9-df3a-4040-9580-7bdc5531ecd0",
+        "confidence": 0.8958,
+        "modelVersion": "damage-yolo11n-1.0.0",
+        "applicationId": "4e9e8b0e-7bae-4f56-a86d-0e4bec166a1d"
+      },
+      "extractionResult": {
+        "service": "documents",
+        "warnings": [
+          "monthly_debt_payments_not_found",
+          "date_derived_from_period"
+        ],
+        "documents": [
+          {
+            "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da",
+            "ocrUsed": false,
+            "pageCount": 1,
+            "confidence": 0.8,
+            "documentType": "SALARY_SLIP"
+          }
+        ],
+        "extracted": {
+          "employer": {
+            "value": "Harbor Gate Industries (Pvt.) Ltd.",
+            "source": {
+              "page": 1,
+              "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da"
+            },
+            "confidence": 0.8
+          },
+          "documentDate": {
+            "value": "2026-07-31",
+            "source": {
+              "page": 1,
+              "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da"
+            },
+            "confidence": 0.6
+          },
+          "applicantName": {
+            "value": "Usman Adeel Khokhar",
+            "source": {
+              "page": 1,
+              "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da"
+            },
+            "confidence": 0.9
+          },
+          "monthlyIncome": {
+            "value": 112400,
+            "source": {
+              "page": 1,
+              "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da"
+            },
+            "confidence": 0.8
+          },
+          "averageBalance": {
+            "value": null,
+            "source": null,
+            "confidence": null
+          },
+          "employmentStatus": {
+            "value": "SALARIED",
+            "source": {
+              "page": 1,
+              "assetId": "78e9e47a-8ce0-42fd-bf96-a2f829b409da"
+            },
+            "confidence": 0.85
+          },
+          "monthlyDebtPayments": {
+            "value": null,
+            "source": null,
+            "confidence": null
+          }
+        },
+        "requestId": "0e081015-89ae-4b44-b96b-479dfea14783",
+        "confidence": 0.8,
+        "needsReview": false,
+        "modelVersion": "doc-extract-rules-1.0.0",
+        "applicationId": "4e9e8b0e-7bae-4f56-a86d-0e4bec166a1d",
+        "debtToIncomeRatio": null
+      },
+      "valuationResult": null,
+      "defaultResult": {
+        "service": "default-risk",
+        "riskBand": "LOW",
+        "warnings": [
+          "features_imputed"
+        ],
+        "requestId": "4d278801-fc3f-4f7c-8708-587785112bb2",
+        "confidence": 0.9,
+        "topFactors": [
+          {
+            "value": 710,
+            "feature": "creditScore",
+            "direction": "decreases_risk",
+            "contribution": -0.0733
+          },
+          {
+            "value": 48,
+            "feature": "creditHistoryMonths",
+            "direction": "decreases_risk",
+            "contribution": -0.0365
+          },
+          {
+            "value": "SALARIED",
+            "feature": "employmentType",
+            "direction": "decreases_risk",
+            "contribution": -0.0197
+          },
+          {
+            "value": 1,
+            "feature": "activeLoanCount",
+            "direction": "increases_risk",
+            "contribution": 0.018
+          },
+          {
+            "value": null,
+            "feature": "loanToValue",
+            "direction": "decreases_risk",
+            "contribution": -0.0101
+          }
+        ],
+        "modelVersion": "default-rf-1.0.0",
+        "applicationId": "4e9e8b0e-7bae-4f56-a86d-0e4bec166a1d",
+        "missingFeatures": [
+          "loanToValue"
+        ],
+        "defaultProbability": 0.1339
+      },
+      "decisionResult": {
+        "reasons": [
+          {
+            "detail": "Insufficient data: market valuation failed. The market price is unavailable, so loan-to-value cannot be computed; a missing price never supports approval.",
+            "factor": "data_availability",
+            "impact": "neutral"
+          },
+          {
+            "detail": "The default model estimates a 13.4% default probability (risk band LOW). This is a weak signal (test ROC-AUC about 0.62) from a model trained on another market, so it is not a verdict.",
+            "factor": "defaultProbability",
+            "impact": "decreases_risk"
+          },
+          {
+            "detail": "Damage detection found 1 item(s) with overall severity minor. Severity is a heuristic derived from box area.",
+            "factor": "damage",
+            "impact": "increases_risk"
+          },
+          {
+            "detail": "In the default model, creditScore = 710 lowers the predicted default probability. SHAP describes what the model learned, not a real-world cause of default.",
+            "factor": "creditScore",
+            "impact": "decreases_risk"
+          },
+          {
+            "detail": "Documents show a monthly income of PKR 112,400. Existing debt payments could not be extracted, so debt-to-income is unknown (insufficient data). This is supporting evidence only; income and debt-to-income are not inputs to the default model.",
+            "factor": "debtToIncomeRatio",
+            "impact": "neutral"
+          },
+          {
+            "detail": "In the default model, creditHistoryMonths = 48 lowers the predicted default probability. SHAP describes what the model learned, not a real-world cause of default.",
+            "factor": "creditHistoryMonths",
+            "impact": "decreases_risk"
+          }
+        ],
+        "service": "decision",
+        "llmModel": null,
+        "reasoner": "stub",
+        "warnings": [
+          "stage_failed",
+          "valuation_unavailable",
+          "loan_to_value_unavailable",
+          "reasoner_is_stub"
+        ],
+        "narrative": "Risk score 38/100 (higher is riskier); recommendation REVIEW. The default model gives 13.4% (band LOW), a weak signal (test ROC-AUC about 0.62). Open issues: valuation stage failed; market price unavailable. Score adjustments: damage severity (+3), missing stage (+8). Income and debt-to-income are evidence only, and no cause of default is implied.",
+        "requestId": "54320c13-3cca-4a67-8c73-5b0afa98cfd9",
+        "riskScore": 38,
+        "confidence": 0.7,
+        "stageStatus": {
+          "damage": "ok",
+          "documents": "ok",
+          "valuation": "failed",
+          "defaultRisk": "ok"
+        },
+        "modelVersion": "decision-rules-1.0.0",
+        "applicationId": "4e9e8b0e-7bae-4f56-a86d-0e4bec166a1d",
+        "recommendation": "REVIEW",
+        "scoreBreakdown": {
+          "baseScore": 26.78,
+          "adjustments": [
+            {
+              "rule": "damage_severity",
+              "detail": "overall damage severity is minor",
+              "points": 3
+            },
+            {
+              "rule": "missing_stage",
+              "detail": "valuation stage is failed",
+              "points": 8
+            }
+          ],
+          "reviewGates": [
+            "stage_failed:valuation"
+          ],
+          "defaultProbabilityUsed": 0.1339,
+          "usedFallbackProbability": false
+        },
+        "needsHumanReview": true,
+        "loanToAdjustedValue": null
+      },
+      "pipelineMeta": {
+        "notes": [
+          "damage items taken from photo cbce2775-b1b9-4a25-aa44-75baea544aa7 (1 of 1 photo(s))"
+        ],
+        "stages": {
+          "damage": {
+            "ms": 248,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "d49757d9-df3a-4040-9580-7bdc5531ecd0"
+          },
+          "decision": {
+            "ms": 10,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "54320c13-3cca-4a67-8c73-5b0afa98cfd9"
+          },
+          "documents": {
+            "ms": 151,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "0e081015-89ae-4b44-b96b-479dfea14783"
+          },
+          "valuation": {
+            "ms": 9,
+            "note": null,
+            "error": {
+              "code": "connection_error",
+              "message": "ECONNREFUSED (fetch failed)",
+              "httpStatus": null
+            },
+            "status": "failed",
+            "attempts": 2,
+            "requestId": "00f3c14a-6b83-4dd4-9dbe-73ed83da3208"
+          },
+          "defaultRisk": {
+            "ms": 249,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "4d278801-fc3f-4f7c-8708-587785112bb2"
+          }
+        },
+        "totalMs": 516,
+        "assessedAt": "2026-11-11T20:47:16.379Z",
+        "stageStatus": {
+          "damage": "ok",
+          "decision": "ok",
+          "documents": "ok",
+          "valuation": "failed",
+          "defaultRisk": "ok"
+        },
+        "reviewReasons": [
+          "decision_service_flagged_review",
+          "stage_failed:valuation",
+          "recommendation_review",
+          "human_final_check_policy"
+        ],
+        "humanFinalCheck": true,
+        "confidenceThreshold": 0.6,
+        "loanToValueComputed": null
+      },
+      "review": {
+        "decision": null,
+        "note": null,
+        "reviewedAt": null,
+        "action": null
+      }
+    }
+  }
+}
