@@ -225,12 +225,17 @@ applicationsRouter.get("/", async (req, res) => {
           needsHumanReview: true,
           reviewerDecision: true,
           reviewedAt: true,
+          pipelineMeta: true,
         },
       },
     },
   });
   res.json({
-    applications: rows.map((r) => ({
+    applications: rows.map((r) => {
+      // Why the case is in the queue. "Urgent" = any reason other than the routine human-final-check policy.
+      const meta = (r.assessment?.pipelineMeta ?? null) as unknown as { reviewReasons?: unknown } | null;
+      const reviewReasons: string[] = Array.isArray(meta?.reviewReasons) ? (meta.reviewReasons as string[]) : [];
+      return {
       id: r.id,
       status: r.status,
       createdAt: r.createdAt,
@@ -244,9 +249,12 @@ applicationsRouter.get("/", async (req, res) => {
             needsHumanReview: r.assessment.needsHumanReview,
             reviewerDecision: r.assessment.reviewerDecision,
             reviewedAt: r.assessment.reviewedAt,
+            reviewReasons,
+            urgent: reviewReasons.some((x) => x !== "human_final_check_policy"),
           }
         : null,
-    })),
+      };
+    }),
   });
 });
 
@@ -256,6 +264,8 @@ applicationsRouter.get("/:id", async (req, res) => {
   if (!application) throw new HttpError(404, "not_found", "application not found");
   res.json(serializeApplication(application));
 });
+
+const MIN_NOTE_LENGTH = 10; // design constant: a required note must say something
 
 const reviewSchema = z.object({
   decision: z.enum(["APPROVE", "REJECT"]),
@@ -280,8 +290,8 @@ applicationsRouter.patch("/:id/review", async (req, res) => {
     throw new HttpError(409, "conflict", `only cases waiting for review can be reviewed (status is ${application.status})`);
   }
   const action = reviewAction(application.assessment.recommendation, decision);
-  if (action !== "CONFIRMED" && !note) {
-    throw new HttpError(422, "invalid_input", "a note is required when overriding the system or deciding a REVIEW case");
+  if (action !== "CONFIRMED" && (note?.length ?? 0) < MIN_NOTE_LENGTH) {
+    throw new HttpError(422, "invalid_input", `a note of at least ${MIN_NOTE_LENGTH} characters is required when overriding the system or deciding a REVIEW case`);
   }
 
   await prisma.$transaction([

@@ -67,3 +67,41 @@ Done
 - This log gained the missing Day 1, Day 2 and Day 4-5 entries and now uses one line-ending style.
 
 Plan for Day 8-9: Gemini decision service on port 8004, in a new chat.
+
+## Day 8-9: decision service, port 8004 (2026-11-05; committed 2026-11-10 as 2f0d0b5)
+
+Done
+- Decision service `POST /v1/decision/assess`, `GET /health` (`decision-rules-1.0.0`). The score and recommendation come only from deterministic rules (design constants, not measured); a reasoner writes reasons, narrative and the review flag and cannot change the score or lower the flag.
+- Stub reasoner (fixed templates, labelled `reasoner: "stub"`) and a Gemini reasoner (written, NOT tested against the real API: no key).
+- Honesty rules enforced for both reasoners (required statements, no causal wording).
+- Full ML test suite: 109 passed. Five invented scenarios, all contract-valid: clean approve 27 APPROVE; heavy damage 83 REJECT; weak documents + failed stage 31 REVIEW; null price 35 REVIEW; conflicting signals 52 REVIEW (illustrations, not an evaluation).
+- Contract 0.6-draft (new response keys `reasoner`, `scoreBreakdown`). The 0.6 file never reached the repo at the time; rebuilt on 2026-11-10 and checked against `python -m src.decision.scoring`.
+
+Cut
+- Real Gemini test (no key). Telematics/audio, live scraping, Azure: still cut.
+
+Open
+- Gemini key and model name; repair costs are still the 18 illustrative placeholders.
+
+## Day 10-11: backend orchestration, review API, React dashboard (2026-11-10 to 2026-11-13)
+
+Done
+- Prisma migration `20261110085047_uploads_and_review` (commit c9669c2). Backend: file upload with magic-byte checks, `POST /assess` (damage and documents in parallel, then valuation, default risk, decision; 30 s timeouts, 60 s for the decision; one retry only after a connection error or a 5xx), list, get and review endpoints (commit d2d84a4).
+- Decisions: every model decision is checked by a human before it is final (`HUMAN_FINAL_CHECK`, contract 0.7); only the detections of one photo are priced (rule A); no login (one demo user).
+- Real runs through the backend with the five real services (laptop, single runs): light-damage APPROVE 21, heavy-damage REVIEW 39, market service stopped REVIEW 38 (valuation failed after 2 attempts), and an accidental all-services-down run saved with no score. Results in `docs/results/end_to_end_results.md` and `docs/results/e2e/`. They show the pipeline works; they are not an accuracy evaluation.
+- React dashboard (apply, result, reviewer queue) with loading, error, service-down and failed-stage states. Browser runs: confirm, override and decided review paths all exercised; screenshots in `docs/results/screenshots/`.
+- Scripts: `scripts/start-all.ps1`, `scripts/scan_photos.py`, `scripts/low_conf_check.py`, `scripts/collect_screenshots.ps1`, `backend/scripts/e2e.ts`, `backend/scripts/clear-test-data.ts`. README rewritten; `.env.example` files updated.
+- Found and fixed while testing: a misleading "priced from this photo" badge when the valuation had failed; a wrong "service-down" record (the service had been restarted) was removed and the e2e script now refuses such a run; two mislabelled screenshots removed.
+
+Findings (details in PROJECT_STATUS.md section 8)
+- The detector kept only a `tire_flat` box on a photo with obvious bumper and fender damage; a lower threshold would not have found it (next best score 0.146 at the served image size). One photo, not a statistic.
+- 255 of 374 test photos read "severe" overall (max over boxes); damage alone cannot reach REJECT.
+- A wrong document-type hint overrides the service's classification; the form default is now "Not sure".
+
+Cut
+- Login, automated tests for the backend and frontend (checked with the e2e script and by hand), Gemini test (no key), Azure.
+
+Open
+- Day 11 commit and the last screenshots (two "after review" pages, two queue captures); re-upload to project knowledge; label bank-statement income as net; Gemini key; unexplained 0.89 against 0.8958 photo confidence between the two damage routes.
+
+Plan for Day 12: fresh-start rehearsal of the whole demo from the browser (twice, timed), fix what breaks, decide which cases stay in the queue for the viva, small result-page labels; Day 13-14 report and viva.

@@ -44,9 +44,9 @@ interface DamageItem { label: string; part: string | null; severity: string }
 // of the ONE photo with the most detections are sent to the valuation (tie: higher image
 // confidence, then the first photo). Damage visible only in other photos is not priced, which
 // biases the valuation upward. The decision service still gets the damage service's own summary.
-function pickDamageItems(damage: Outcome): { items: DamageItem[]; note: string | null } {
+function pickDamageItems(damage: Outcome): { items: DamageItem[]; note: string | null; assetId: string | null } {
   if (damage.status !== "ok" || !damage.data) {
-    return { items: [], note: `damage_${damage.status}: valuation priced with no damage items` };
+    return { items: [], note: `damage_${damage.status}: valuation priced with no damage items`, assetId: null };
   }
   const images: Obj[] = Array.isArray(damage.data.images) ? damage.data.images : [];
   let best: Obj | null = null;
@@ -57,13 +57,13 @@ function pickDamageItems(damage: Outcome): { items: DamageItem[]; note: string |
     const bc = best ? (num(best.confidence) ?? 0) : -1;
     if (best === null || n > bn || (n === bn && c > bc)) best = img;
   }
-  if (!best) return { items: [], note: null };
+  if (!best) return { items: [], note: null, assetId: null };
   const items: DamageItem[] = (Array.isArray(best.detections) ? best.detections : []).map((d: Obj) => ({
     label: String(d.label),
     part: typeof d.part === "string" ? d.part : null,
     severity: String(d.severity),
   }));
-  return { items, note: `damage items taken from photo ${String(best.assetId)} (1 of ${images.length} photo(s))` };
+  return { items, note: `damage items taken from photo ${String(best.assetId)} (1 of ${images.length} photo(s))`, assetId: String(best.assetId) };
 }
 
 export async function runAssessment(applicationId: string) {
@@ -246,6 +246,7 @@ export async function runAssessment(applicationId: string) {
       totalMs: Date.now() - started,
       reviewReasons: reasons,
       notes,
+      damageItemsFromAssetId: picked.assetId, // the photo whose detections were priced (rule A)
       loanToValueComputed: loanToValue, // computed by the backend; NOT sent when above 2 (stage skipped)
       confidenceThreshold: config.confidenceThreshold,
       humanFinalCheck: config.humanFinalCheck,
