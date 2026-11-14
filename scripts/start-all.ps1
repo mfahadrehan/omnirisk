@@ -1,7 +1,7 @@
 # Starts the five Python services and the backend, each in its own PowerShell window,
 # then checks GET /health on every one. Safe to re-run: a service that already answers is skipped.
 #   .\scripts\start-all.ps1            start everything and check health
-#   .\scripts\start-all.ps1 -Stop      close the windows this script opened
+#   .\scripts\start-all.ps1 -Stop      close the windows this script opened and stop anything still listening on the service ports
 param(
     [switch]$Stop,
     [int]$WaitSeconds = 90   # the damage service loads and warms up its model at start-up
@@ -15,16 +15,35 @@ $py      = Join-Path $ml ".venv\Scripts\python.exe"
 $pidFile = Join-Path $PSScriptRoot ".pids"
 
 if ($Stop) {
+    $ErrorActionPreference = "Continue"   # a window that is already gone must not abort the clean-up
+    # 1. Windows this script opened. A pid is only killed while it is still a PowerShell window titled omnirisk-*,
+    #    because Windows can reuse a pid for an unrelated program after the window has closed.
     if (Test-Path $pidFile) {
         foreach ($line in Get-Content $pidFile) {
             $parts = $line -split ","
-            Write-Host ("Stopping {0} (window pid {1})" -f $parts[0], $parts[1])
-            & taskkill.exe /PID $parts[1] /T /F 2>&1 | Out-Null
+            $proc = Get-Process -Id ([int]$parts[1]) -ErrorAction SilentlyContinue
+            if ($proc -and $proc.ProcessName -eq "powershell" -and $proc.MainWindowTitle -like "omnirisk-*") {
+                Write-Host ("Closing window {0} (pid {1})" -f $parts[0], $parts[1])
+                & taskkill.exe /PID $parts[1] /T /F 2>&1 | Out-Null
+            } else {
+                Write-Host ("Skipping {0} (pid {1}): that window is already gone" -f $parts[0], $parts[1])
+            }
         }
-        Remove-Item $pidFile
+        Remove-Item $pidFile -ErrorAction SilentlyContinue
     } else {
-        Write-Host "No .pids file: nothing started by this script."
+        Write-Host "No .pids file."
     }
+    # 2. Anything still listening on a service port (for example after a window was closed by hand).
+    foreach ($port in 8001, 8002, 8003, 8004, 8005, 4000) {
+        foreach ($c in @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
+            $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
+            if ($p) {
+                Write-Host ("Stopping what listens on port {0}: {1} (pid {2})" -f $port, $p.ProcessName, $p.Id)
+                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    Write-Host "Done. Nothing from OmniRisk should be listening on 8001-8005 or 4000 now."
     return
 }
 

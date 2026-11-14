@@ -85,6 +85,7 @@ export default function ResultPage() {
   const val = a.valuationResult;
   const doc = a.extractionResult;
   const docTypeByAsset: Record<string, string> = Object.fromEntries((doc?.documents ?? []).map((d: any) => [d.assetId, d.documentType]));
+  const damageUnknown = stages.damage?.status !== "ok"; // failed or skipped: the valuation ran with no damage items
   const dmg = a.damageResult;
   const def = a.defaultResult;
   const photos: any[] = (app.assets ?? []).filter((x: any) => x.type === "CAR_IMAGE");
@@ -264,13 +265,21 @@ export default function ResultPage() {
                 <strong>Market price unavailable.</strong> No comparable listings were found for this car, so there is no price, no adjusted value and no loan-to-value. A missing price never supports an approval.
               </div>
             ) : null}
+            {damageUnknown && (
+              <div className="state state-down">
+                <strong>Damage is unknown.</strong> The damage stage {stages.damage?.status === "skipped" ? "was skipped" : "failed"}, so this valuation priced no damage and assumes the car is undamaged.
+                Treat the adjusted value and the loan-to-value as optimistic.
+              </div>
+            )}
             <KV rows={[
               ["Market price (median of adjusted asking prices)", fmtPKR(val.marketPrice) ?? "unavailable"],
               ["Price range (25th to 75th percentile)", val.priceRange?.low != null ? `${fmtPKR(val.priceRange.low)} to ${fmtPKR(val.priceRange.high)}` : "unavailable"],
               ["Comparable listings", val.comparableCount ?? 0],
-              ["Repair-cost deduction", <>{fmtPKR(val.repairDeduction) ?? "n/a"} <Badge kind="warn">ILLUSTRATIVE estimate, not a workshop quote</Badge></>],
-              ["Adjusted value (price minus repairs)", fmtPKR(val.adjustedValue) ?? "unavailable"],
-              ["Loan to adjusted value", meta.loanToValueComputed != null ? pct(meta.loanToValueComputed) : "unavailable"],
+              ["Repair-cost deduction", damageUnknown
+                ? <span className="muted">not computed: no damage result to price</span>
+                : <>{fmtPKR(val.repairDeduction) ?? "n/a"} <Badge kind="warn">ILLUSTRATIVE estimate, not a workshop quote</Badge></>],
+              ["Adjusted value (price minus repairs)", <>{fmtPKR(val.adjustedValue) ?? "unavailable"}{damageUnknown && val.adjustedValue != null && <span className="muted small"> (no damage deducted: damage unknown)</span>}</>],
+              ["Loan to adjusted value", meta.loanToValueComputed != null ? <>{pct(meta.loanToValueComputed)}{damageUnknown && <span className="muted small"> (assumes no damage)</span>}</> : "unavailable"],
               ["Confidence", <>{num(val.confidence)} {val.needsReview ? <Badge kind="warn">flagged for review</Badge> : <Badge kind="ok">not flagged</Badge>}</>],
               ["Listings snapshot", val.listingsFetchedAt ? new Date(val.listingsFetchedAt).toLocaleDateString() : "n/a"],
             ]} />

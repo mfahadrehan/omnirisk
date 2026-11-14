@@ -1,0 +1,392 @@
+﻿{
+    "id":  "daa6a645-11bc-4763-9f20-6ff4456937b2",
+    "status":  "PENDING_REVIEW",
+    "createdAt":  "2026-11-13T21:52:26.684Z",
+    "loanAmount":  30000000,
+    "vehicle":  {
+                    "make":  "Honda",
+                    "model":  "Civic",
+                    "year":  2018,
+                    "mileageKm":  70000
+                },
+    "applicantProfile":  {
+                             "age":  34,
+                             "creditScore":  710,
+                             "employmentType":  "SALARIED",
+                             "activeLoanCount":  1,
+                             "creditHistoryMonths":  48,
+                             "delinquentAccountCount":  0
+                         },
+    "assets":  [
+                   {
+                       "id":  "f018f432-329f-4386-9a19-caf8935b16ed",
+                       "type":  "CAR_IMAGE",
+                       "documentType":  null,
+                       "fileUrl":  "http://localhost:4000/uploads/fe9e9a64-4401-4432-9a61-ccc9783a4897.jpg",
+                       "originalName":  "001131.jpg",
+                       "mimeType":  "image/jpeg",
+                       "sizeBytes":  936396
+                   },
+                   {
+                       "id":  "7be44a23-271c-4ab3-930b-bd570546d456",
+                       "type":  "DOCUMENT",
+                       "documentType":  "UNKNOWN",
+                       "fileUrl":  "http://localhost:4000/uploads/ef5009c6-127e-47be-b591-4cb9b2304e43.png",
+                       "originalName":  "salary_slip_03.png",
+                       "mimeType":  "image/png",
+                       "sizeBytes":  24682
+                   }
+               ],
+    "assessment":  {
+                       "id":  "aa1b8e52-b7c6-4f82-88e2-434d61bb56a4",
+                       "createdAt":  "2026-11-13T21:52:28.344Z",
+                       "recommendation":  "REVIEW",
+                       "riskScore":  68,
+                       "confidence":  0.59,
+                       "needsHumanReview":  true,
+                       "defaultScore":  null,
+                       "marketPrice":  5179000,
+                       "damageResult":  {
+                                            "images":  [
+                                                           {
+                                                               "assetId":  "f018f432-329f-4386-9a19-caf8935b16ed",
+                                                               "confidence":  0.7114,
+                                                               "detections":  [
+                                                                                  {
+                                                                                      "bbox":  [
+                                                                                                   0.0666,
+                                                                                                   0.5472,
+                                                                                                   0.2388,
+                                                                                                   0.4459
+                                                                                               ],
+                                                                                      "part":  null,
+                                                                                      "label":  "scratch",
+                                                                                      "score":  0.8455,
+                                                                                      "severity":  "moderate",
+                                                                                      "areaRatio":  0.1065
+                                                                                  },
+                                                                                  {
+                                                                                      "bbox":  [
+                                                                                                   0.5673,
+                                                                                                   0.841,
+                                                                                                   0.4327,
+                                                                                                   0.159
+                                                                                               ],
+                                                                                      "part":  null,
+                                                                                      "label":  "scratch",
+                                                                                      "score":  0.7188,
+                                                                                      "severity":  "moderate",
+                                                                                      "areaRatio":  0.0688
+                                                                                  },
+                                                                                  {
+                                                                                      "bbox":  [
+                                                                                                   0.0004,
+                                                                                                   0.0349,
+                                                                                                   0.2692,
+                                                                                                   0.2637
+                                                                                               ],
+                                                                                      "part":  null,
+                                                                                      "label":  "scratch",
+                                                                                      "score":  0.5697,
+                                                                                      "severity":  "moderate",
+                                                                                      "areaRatio":  0.071
+                                                                                  }
+                                                                              ],
+                                                               "qualityFlags":  [
+
+                                                                                ]
+                                                           }
+                                                       ],
+                                            "service":  "damage",
+                                            "summary":  {
+                                                            "damageCount":  3,
+                                                            "affectedParts":  [
+
+                                                                              ],
+                                                            "overallSeverity":  "moderate"
+                                                        },
+                                            "warnings":  [
+
+                                                         ],
+                                            "requestId":  "63286c9e-4ac3-46d8-8919-36298331b2f6",
+                                            "confidence":  0.7114,
+                                            "modelVersion":  "damage-yolo11n-1.0.0",
+                                            "applicationId":  "daa6a645-11bc-4763-9f20-6ff4456937b2"
+                                        },
+                       "extractionResult":  {
+                                                "service":  "documents",
+                                                "warnings":  [
+                                                                 "monthly_debt_payments_not_found"
+                                                             ],
+                                                "documents":  [
+                                                                  {
+                                                                      "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456",
+                                                                      "ocrUsed":  true,
+                                                                      "pageCount":  1,
+                                                                      "confidence":  0.85,
+                                                                      "documentType":  "SALARY_SLIP"
+                                                                  }
+                                                              ],
+                                                "extracted":  {
+                                                                  "employer":  {
+                                                                                   "value":  "Sample Logistics Co.",
+                                                                                   "source":  {
+                                                                                                  "page":  1,
+                                                                                                  "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456"
+                                                                                              },
+                                                                                   "confidence":  0.76
+                                                                               },
+                                                                  "documentDate":  {
+                                                                                       "value":  "2026-09-30",
+                                                                                       "source":  {
+                                                                                                      "page":  1,
+                                                                                                      "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456"
+                                                                                                  },
+                                                                                       "confidence":  0.85
+                                                                                   },
+                                                                  "applicantName":  {
+                                                                                        "value":  "Rashid Mehmood Qazi",
+                                                                                        "source":  {
+                                                                                                       "page":  1,
+                                                                                                       "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456"
+                                                                                                   },
+                                                                                        "confidence":  0.85
+                                                                                    },
+                                                                  "monthlyIncome":  {
+                                                                                        "value":  98500,
+                                                                                        "source":  {
+                                                                                                       "page":  1,
+                                                                                                       "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456"
+                                                                                                   },
+                                                                                        "confidence":  0.85
+                                                                                    },
+                                                                  "averageBalance":  {
+                                                                                         "value":  null,
+                                                                                         "source":  null,
+                                                                                         "confidence":  null
+                                                                                     },
+                                                                  "employmentStatus":  {
+                                                                                           "value":  "SALARIED",
+                                                                                           "source":  {
+                                                                                                          "page":  1,
+                                                                                                          "assetId":  "7be44a23-271c-4ab3-930b-bd570546d456"
+                                                                                                      },
+                                                                                           "confidence":  0.7
+                                                                                       },
+                                                                  "monthlyDebtPayments":  {
+                                                                                              "value":  null,
+                                                                                              "source":  null,
+                                                                                              "confidence":  null
+                                                                                          }
+                                                              },
+                                                "requestId":  "e2c91d82-2a9b-4703-9112-8d5db0988716",
+                                                "confidence":  0.85,
+                                                "needsReview":  false,
+                                                "modelVersion":  "doc-extract-rules-1.0.0",
+                                                "applicationId":  "daa6a645-11bc-4763-9f20-6ff4456937b2",
+                                                "debtToIncomeRatio":  null
+                                            },
+                       "valuationResult":  {
+                                               "source":  "cached",
+                                               "service":  "market",
+                                               "currency":  "PKR",
+                                               "warnings":  [
+                                                                "repair_costs_illustrative"
+                                                            ],
+                                               "requestId":  "1acfd419-7b00-46a4-9ae3-3f751d062a7f",
+                                               "confidence":  0.69,
+                                               "priceRange":  {
+                                                                  "low":  4661000,
+                                                                  "high":  5696000
+                                                              },
+                                               "marketPrice":  5179000,
+                                               "needsReview":  false,
+                                               "modelVersion":  "market-1.0.0",
+                                               "adjustedValue":  5134000,
+                                               "applicationId":  "daa6a645-11bc-4763-9f20-6ff4456937b2",
+                                               "unmappedDamage":  [
+
+                                                                  ],
+                                               "comparableCount":  9,
+                                               "repairBreakdown":  [
+                                                                       {
+                                                                           "cost":  15000,
+                                                                           "part":  null,
+                                                                           "label":  "scratch",
+                                                                           "severity":  "moderate",
+                                                                           "isIllustrative":  true
+                                                                       },
+                                                                       {
+                                                                           "cost":  15000,
+                                                                           "part":  null,
+                                                                           "label":  "scratch",
+                                                                           "severity":  "moderate",
+                                                                           "isIllustrative":  true
+                                                                       },
+                                                                       {
+                                                                           "cost":  15000,
+                                                                           "part":  null,
+                                                                           "label":  "scratch",
+                                                                           "severity":  "moderate",
+                                                                           "isIllustrative":  true
+                                                                       }
+                                                                   ],
+                                               "repairDeduction":  45000,
+                                               "listingsFetchedAt":  "2026-10-29T08:21:15+00:00"
+                                           },
+                       "defaultResult":  null,
+                       "decisionResult":  {
+                                              "reasons":  [
+                                                              {
+                                                                  "detail":  "Insufficient data: default-risk model skipped. The default-risk output is unavailable; the score starts from the training-population default rate, which says nothing about this applicant.",
+                                                                  "factor":  "data_availability",
+                                                                  "impact":  "neutral"
+                                                              },
+                                                              {
+                                                                  "detail":  "Repair-cost deductions are illustrative estimates, not verified workshop quotes.",
+                                                                  "factor":  "repair_costs",
+                                                                  "impact":  "neutral"
+                                                              },
+                                                              {
+                                                                  "detail":  "The loan is about 584% of the damage-adjusted vehicle value, which rests on asking prices from one market snapshot.",
+                                                                  "factor":  "loanToAdjustedValue",
+                                                                  "impact":  "increases_risk"
+                                                              },
+                                                              {
+                                                                  "detail":  "Damage detection found 3 item(s) with overall severity moderate. Severity is a heuristic derived from box area.",
+                                                                  "factor":  "damage",
+                                                                  "impact":  "increases_risk"
+                                                              },
+                                                              {
+                                                                  "detail":  "Documents show a monthly income of PKR 98,500. Existing debt payments could not be extracted, so debt-to-income is unknown (insufficient data). This is supporting evidence only; income and debt-to-income are not inputs to the default model.",
+                                                                  "factor":  "debtToIncomeRatio",
+                                                                  "impact":  "neutral"
+                                                              }
+                                                          ],
+                                              "service":  "decision",
+                                              "llmModel":  null,
+                                              "reasoner":  "stub",
+                                              "warnings":  [
+                                                               "stage_skipped",
+                                                               "repair_costs_illustrative",
+                                                               "default_risk_unavailable",
+                                                               "reasoner_is_stub"
+                                                           ],
+                                              "narrative":  "Risk score 68/100 (higher is riskier); recommendation REVIEW. The default-risk output is unavailable (insufficient data), so the score starts from a neutral base rate. Open issues: defaultRisk stage skipped; default-risk output unavailable. Repair costs are illustrative estimates. Score adjustments: damage severity (+8), damage count (+2), loan to adjusted value (+15). Income and debt-to-income are evidence only, and no cause of default is implied.",
+                                              "requestId":  "c4f228d7-0645-437a-92d3-4d63ea547097",
+                                              "riskScore":  68,
+                                              "confidence":  0.59,
+                                              "stageStatus":  {
+                                                                  "damage":  "ok",
+                                                                  "documents":  "ok",
+                                                                  "valuation":  "ok",
+                                                                  "defaultRisk":  "skipped"
+                                                              },
+                                              "modelVersion":  "decision-rules-1.0.0",
+                                              "applicationId":  "daa6a645-11bc-4763-9f20-6ff4456937b2",
+                                              "recommendation":  "REVIEW",
+                                              "scoreBreakdown":  {
+                                                                     "baseScore":  43.42,
+                                                                     "adjustments":  [
+                                                                                         {
+                                                                                             "rule":  "damage_severity",
+                                                                                             "detail":  "overall damage severity is moderate",
+                                                                                             "points":  8
+                                                                                         },
+                                                                                         {
+                                                                                             "rule":  "damage_count",
+                                                                                             "detail":  "3 damage items detected",
+                                                                                             "points":  2
+                                                                                         },
+                                                                                         {
+                                                                                             "rule":  "loan_to_adjusted_value",
+                                                                                             "detail":  "loan is 5.84 x adjusted vehicle value",
+                                                                                             "points":  15
+                                                                                         }
+                                                                                     ],
+                                                                     "reviewGates":  [
+                                                                                         "stage_skipped:defaultRisk",
+                                                                                         "default_risk_unavailable"
+                                                                                     ],
+                                                                     "defaultProbabilityUsed":  0.2171,
+                                                                     "usedFallbackProbability":  true
+                                                                 },
+                                              "needsHumanReview":  true,
+                                              "loanToAdjustedValue":  5.8434
+                                          },
+                       "pipelineMeta":  {
+                                            "notes":  [
+                                                          "damage items taken from photo f018f432-329f-4386-9a19-caf8935b16ed (1 of 1 photo(s))",
+                                                          "loanToValue 5.8434 is above 2, the service\u0027s accepted range"
+                                                      ],
+                                            "stages":  {
+                                                           "damage":  {
+                                                                          "ms":  397,
+                                                                          "note":  null,
+                                                                          "error":  null,
+                                                                          "status":  "ok",
+                                                                          "attempts":  1,
+                                                                          "requestId":  "63286c9e-4ac3-46d8-8919-36298331b2f6"
+                                                                      },
+                                                           "decision":  {
+                                                                            "ms":  19,
+                                                                            "note":  null,
+                                                                            "error":  null,
+                                                                            "status":  "ok",
+                                                                            "attempts":  1,
+                                                                            "requestId":  "c4f228d7-0645-437a-92d3-4d63ea547097"
+                                                                        },
+                                                           "documents":  {
+                                                                             "ms":  1472,
+                                                                             "note":  null,
+                                                                             "error":  null,
+                                                                             "status":  "ok",
+                                                                             "attempts":  1,
+                                                                             "requestId":  "e2c91d82-2a9b-4703-9112-8d5db0988716"
+                                                                         },
+                                                           "valuation":  {
+                                                                             "ms":  72,
+                                                                             "note":  null,
+                                                                             "error":  null,
+                                                                             "status":  "ok",
+                                                                             "attempts":  1,
+                                                                             "requestId":  "1acfd419-7b00-46a4-9ae3-3f751d062a7f"
+                                                                         },
+                                                           "defaultRisk":  {
+                                                                               "ms":  null,
+                                                                               "note":  "loanToValue 5.8434 is above 2, the service\u0027s accepted range",
+                                                                               "error":  null,
+                                                                               "status":  "skipped",
+                                                                               "attempts":  0,
+                                                                               "requestId":  null
+                                                                           }
+                                                       },
+                                            "totalMs":  1565,
+                                            "assessedAt":  "2026-11-13T21:52:28.337Z",
+                                            "stageStatus":  {
+                                                                "damage":  "ok",
+                                                                "decision":  "ok",
+                                                                "documents":  "ok",
+                                                                "valuation":  "ok",
+                                                                "defaultRisk":  "skipped"
+                                                            },
+                                            "reviewReasons":  [
+                                                                  "decision_service_flagged_review",
+                                                                  "stage_skipped:defaultRisk",
+                                                                  "low_confidence:decision:0.59",
+                                                                  "recommendation_review",
+                                                                  "human_final_check_policy"
+                                                              ],
+                                            "humanFinalCheck":  true,
+                                            "confidenceThreshold":  0.6,
+                                            "loanToValueComputed":  5.8434,
+                                            "damageItemsFromAssetId":  "f018f432-329f-4386-9a19-caf8935b16ed"
+                                        },
+                       "review":  {
+                                      "decision":  null,
+                                      "note":  null,
+                                      "reviewedAt":  null,
+                                      "action":  null
+                                  }
+                   }
+}
