@@ -2,7 +2,7 @@
 
 Source material for the report, not the report itself. Every number comes from `docs/results/`, `docs/PROJECT_STATUS.md` or the Day 12 handover, and all were produced on the developer's laptop. Nothing here is estimated. Where something is a design choice rather than a measurement, it says so.
 
-Status of this file: step 1 of the Day 12 plan. The viva answers from the end of `docs/demo_script.md` are NOT included yet (see section 6).
+Status of this file: step 1 of the Day 12 plan. The short viva answers from `docs/demo_script.md` are in section 6; the full viva list comes in step 7.
 
 ---
 
@@ -137,8 +137,26 @@ Review paths exercised in the browser: confirmed APPROVE, confirmed REJECT, over
 
 ---
 
-## 6. Not yet in this file
+## 6. Short viva answers already in `docs/demo_script.md`
 
-- Viva answers: the short answers drafted at the end of `docs/demo_script.md` were not available when this file was written. They will be merged in step 7.
+These are the nine answers at the end of the demo script, restated here so the report and the demo say the same thing. Step 7 will extend them to the full question list.
+
+- **Accuracy?** Default model: test ROC-AUC 0.6222 (95% interval 0.6155 to 0.6291); accuracy 78.30% against 78.29% for "always predict no default", so it ranks risk but does not beat the baseline on accuracy. Damage detector: mAP50 0.706, mAP50-95 0.555, precision 0.630, recall 0.608 on the CarDD test split; there is no single accuracy.
+- **Why a human check on everything?** The model is weak and trained on another market's approved loans. The system recommends and a person decides (contract 0.7, `HUMAN_FINAL_CHECK`).
+- **Is Gemini used?** Not yet tested. The text on the pages is stub template text and is labelled so. The score and recommendation always come from fixed rules, not from a language model.
+- **Where does the detector fail?** It misses damage (recall 0.608). On the developer's own photo it kept only a flat-tyre box next to obvious fender damage. The reviewer sees the boxes next to the photo.
+- **Are the repair costs real?** No: 18 illustrative placeholders, labelled so on every page.
+- **Are the prices real?** Asking prices from one cached marketplace snapshot (2026-10-29), not sale prices; no live scraping.
+- **Were the documents real?** Extraction was tested on synthetic documents only; the report states it as a test of the mechanism.
+- **Why is severity so often "severe"?** Overall severity is the maximum over boxes; 255 of 374 test photos read severe (`docs/results/demo_photo_scan.csv`).
+- **Fairness?** Age carries about 12% of the default model's SHAP importance; the page shows the applicant inputs so a reviewer can see what the model used.
+
+Demo scenes and their expected results (scene 1 to 6) are in `docs/demo_script.md`; the same runs are listed in section 4.6.
+
+---
+
+## 7. Not yet in this file
+
 - The one-page results summary (step 2) and the trainer message (step 3).
+- The full viva list of 25 questions plus 8 hard ones (step 7).
 - Items to confirm before submission: read PakWheels' terms yourself and tell the supervisor (both still open per the status file); the 2026-11-04 note says a spot check of 3 parsed listings matched, while the status file's open list says it is unconfirmed, so redo or re-confirm it (2 or 3 listings against live pages); exact Kaggle licence text for the loan dataset; why the partner left, if the report mentions it; whether the damage-service-down run was deliberate.
