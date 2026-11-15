@@ -87,6 +87,7 @@ Notes on wording for the report:
 
 ### 4.4 Market valuation and repair costs
 - One source, one scrape date, asking prices (not sale prices), user-entered mileage, possible duplicate sellers.
+- Spot check (2026-11-15, manual, by browser, 3 random listings of the 358, compared with the live pages): make, model, year, city and mileage matched on all 3. Price matched on 2 (Vezel PKR 7,200,000; Corolla PKR 3,460,000). The third (Alsvin) showed PKR 3,650,000 on the page against 3,790,000 in the snapshot, 140,000 lower (about 3.7%); the most likely cause is a price cut after the 2026-10-29 scrape, but a parsing error cannot be ruled out from one listing. This is a small check, not proof for all 358 rows.
 - Leave-one-out on 358 listings: 274 scored, 84 (23.5%) had no comparables. Median absolute error 7.0%, mean 10.3%; the true price was inside the returned range 64.2% of the time. The range is not a confidence interval. Errors are against asking prices.
 - Coverage is the main limit. Demo with well-covered models (Corolla, Civic, Mehran, City, Cultus, Alto, Wagon).
 - Fitted year effect 0.0653 per year; mileage effect almost zero (-0.0014 per 10,000 km), so prices are driven by make, model and year. `variant` is ignored. Newer 2025-2026 cars with low mileage may carry a premium the median hides.
@@ -159,4 +160,4 @@ Demo scenes and their expected results (scene 1 to 6) are in `docs/demo_script.m
 
 - The one-page results summary (step 2) and the trainer message (step 3).
 - The full viva list of 25 questions plus 8 hard ones (step 7).
-- Items to confirm before submission: read PakWheels' terms yourself and tell the supervisor (both still open per the status file); the 2026-11-04 note says a spot check of 3 parsed listings matched, while the status file's open list says it is unconfirmed, so redo or re-confirm it (2 or 3 listings against live pages); exact Kaggle licence text for the loan dataset; why the partner left, if the report mentions it; whether the damage-service-down run was deliberate.
+- Items to confirm before submission: read PakWheels' terms yourself and tell the supervisor (both still open per the status file); the spot check is now done (section 4.4), so update the status file's open list; exact Kaggle licence text for the loan dataset; why the partner left, if the report mentions it; whether the damage-service-down run was deliberate.
