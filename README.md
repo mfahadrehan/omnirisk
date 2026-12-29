@@ -1,126 +1,94 @@
 # OmniRisk
 
-Multi-modal AI underwriter for auto finance: damage detection, document extraction,
-default prediction, market valuation and risk reasoning (Gemini, or a stub reasoner while
-no API key is set). University project (report, demo and viva), built by one developer.
-Telematics/audio is out of scope (future work).
+**A multi-modal AI underwriting assistant for auto finance.** OmniRisk reads car photos and financial documents, estimates default risk and vehicle value, and recommends APPROVE, REVIEW or REJECT. By default, a human checks every decision before it is final.
 
-**Every decision is checked by a human before it is final** (policy `HUMAN_FINAL_CHECK`, on by
-default, contract 0.7). The system recommends; a reviewer approves or overrides.
+Capstone project. Recommendations are a demonstration and are not fit for real lending decisions (see [Limitations](#limitations)).
 
-## Structure
-| Folder | Purpose |
-|---|---|
-| `backend/` | Express + TypeScript API, Prisma + PostgreSQL, orchestration of the ML services |
-| `frontend/` | React dashboard (apply, result, reviewer queue) |
-| `ml-services/` | Python (FastAPI) services under `src/`: damage, documents, default_risk, market, decision |
-| `scripts/` | `start-all.ps1` (start and health-check everything), `scan_photos.py` (pick demo photos) |
-| `docs/` | API contract, project status, progress log, results |
+## What it does
 
-## Services and ports
-| Service | Port | Module / command |
-|---|---|---|
-| backend | 4000 | `npm run dev` (from `backend`) |
-| damage | 8001 | `src.damage.api:app` |
-| documents | 8002 | `src.documents.api:app` |
-| default-risk | 8003 | `src.default_risk.api:app` |
-| decision | 8004 | `src.decision.api:app` (stub reasoner unless `REASONER=gemini`) |
-| market | 8005 | `src.market.api:app` |
+- **Damage detection:** YOLO11n trained on CarDD finds six damage types, with a heuristic severity level.
+- **Document extraction:** Tesseract OCR and pdfplumber read salary slips, bank statements and income letters.
+- **Default risk:** a calibrated Random Forest with SHAP explanations.
+- **Market valuation:** comparable listings adjusted for year and mileage, minus illustrative repair costs.
+- **Decision:** transparent rules produce the score and recommendation. A reasoner (template stub or Gemini) only writes the explanation and can ask for review; it cannot change the score.
+- **Human review:** login with roles, and a reviewer approves or overrides each recommendation.
 
-Start everything (each service in its own window, then a `/health` check of all six):
+## Architecture
 
-```powershell
-.\scripts\start-all.ps1          # start and check health; already-running services are skipped
-.\scripts\start-all.ps1 -Stop    # close the windows this script opened
+```mermaid
+flowchart LR
+  UI[React dashboard] --> API[Express + TypeScript API]
+  API --> DB[(PostgreSQL)]
+  API --> DMG[Damage :8001]
+  API --> DOC[Documents :8002]
+  DMG --> VAL[Valuation :8005]
+  VAL --> RISK[Default risk :8003]
+  DOC --> DEC[Decision :8004]
+  RISK --> DEC
 ```
 
-If PowerShell blocks the script ("not digitally signed"), run `Unblock-File .\scripts\start-all.ps1` once.
-To start one service by hand, from `ml-services` with the venv active:
-`uvicorn src.<module>.api:app --port <port>`.
+The diagram shows the order of the pipeline; the API makes each call and passes results between stages.
 
-## Environment variables
-Backend (`backend/.env`; every variable except `DATABASE_URL` has a default):
+**Stack:** React, Vite, TypeScript, Express, Prisma, PostgreSQL, Python, FastAPI, scikit-learn, Ultralytics YOLO, Tesseract.
 
-| Variable | Default | Meaning |
+## Results
+
+| Component | Measure | Result |
 |---|---|---|
-| `DATABASE_URL` | none | PostgreSQL connection string (Prisma) |
-| `PORT` | 4000 | backend port |
-| `UPLOAD_DIR` | `backend/uploads` | where uploaded photos and documents are stored |
-| `PUBLIC_BASE_URL` | `http://localhost:<PORT>` | base URL the Python services use to download uploads |
-| `ML_DAMAGE_URL` | `http://localhost:8001` | damage service |
-| `ML_DOCUMENTS_URL` | `http://localhost:8002` | documents service |
-| `ML_DEFAULT_RISK_URL` | `http://localhost:8003` | default-risk service |
-| `ML_DECISION_URL` | `http://localhost:8004` | decision service |
-| `ML_MARKET_URL` | `http://localhost:8005` | market service |
-| `ML_TIMEOUT_MS` | 30000 | per-call timeout (placeholder value) |
-| `ML_DECISION_TIMEOUT_MS` | 60000 | decision-call timeout (placeholder value) |
-| `CONFIDENCE_THRESHOLD` | 0.6 | a stage below this confidence forces human review (placeholder value) |
-| `HUMAN_FINAL_CHECK` | true | `false` = only the safety-net rules; a clean APPROVE/REJECT is then final |
+| Damage detector (374 test images) | mAP50 / mAP50-95 | 0.706 / 0.555 |
+| Damage detector (threshold 0.35) | Precision / recall | 0.630 / 0.608 |
+| Default risk (34,974 test rows) | ROC-AUC | 0.622 |
+| Document extraction (15 synthetic files) | Fields correct | 101 / 105 |
+| Market valuation (274 scored listings) | Median absolute error | 7.0% |
 
-ML services (`ml-services/.env`, git-ignored; see `ml-services/.env.example`):
+Details are in [`docs/results/`](docs/results/).
 
-| Variable | Service | Meaning |
-|---|---|---|
-| `REASONER` | decision | `stub` (no key needed) or `gemini` |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | decision | needed only when `REASONER=gemini` (also `pip install google-genai`) |
-| `DECISION_LOG_PATH`, `GEMINI_TIMEOUT_S` | decision | optional |
-| `DATABASE_URL` | market | repair-cost table; read from the environment or `backend/.env` |
-| `MARKET_CSV` | market | overrides the listings file location |
-| `TESSERACT_CMD` | documents | path to `tesseract.exe` if it is not on PATH |
-| `OCR_PSM`, `OCR_BINARIZE` | documents | OCR page mode (default 6) and thresholding (default off) |
-| `DOC_MAX_BYTES`, `DOC_REVIEW_THRESHOLD`, `DOC_ALLOW_FILE_URLS` | documents | file size limit, review threshold (0.6), allow `file:///` URLs |
+## Limitations
 
-## Backend API (port 4000)
-| Method and path | Purpose |
-|---|---|
-| `POST /api/applications` | create a DRAFT application (loan, vehicle, applicant profile) |
-| `POST /api/applications/:id/files` | multipart upload: `photos` (JPEG/PNG, up to 10), `documents` (PDF/PNG/JPEG, up to 5), `documentTypes` |
-| `POST /api/applications/:id/assess` | run the pipeline and save the result |
-| `GET /api/applications` | list; `?status=PENDING_REVIEW` is the reviewer queue |
-| `GET /api/applications/:id` | application, files and the full saved assessment |
-| `PATCH /api/applications/:id/review` | human decision `APPROVE` or `REJECT` (+ note) |
+- The default-risk model is weak. It was trained on another market's approved loans, and its accuracy (78.29%) is no better than always predicting "no default".
+- Damage recall is limited, especially for cracks.
+- Document extraction was tested on synthetic documents only.
+- Valuation uses one cached snapshot of asking prices; 84 of 358 listings had no comparables.
+- Repair costs are unverified placeholder estimates.
+- Built as a local demo; the ML services have no authentication.
 
-There is no login: every application belongs to one fixed demo user, and `/uploads` has no
-authentication. This is a local demo setup only.
+## Getting started (Windows PowerShell)
 
-## Prerequisites
-- Node.js 20+ and npm
-- Python 3.10+ (laptop CPU is enough; training ran on Colab)
-- PostgreSQL 18 (native install) with a database matching `DATABASE_URL`
-- Tesseract OCR (UB-Mannheim Windows build) for the documents service
-
-## Quick start (Windows PowerShell)
-1. `Copy-Item .env.example backend\.env`, then `Copy-Item ml-services\.env.example ml-services\.env` (Gemini values are optional while `REASONER=stub`).
-2. Backend: `cd backend; npm install; npx prisma migrate dev` (stop `npm run dev` before migrating).
-3. ML: `cd ml-services; python -m venv .venv; .\.venv\Scripts\Activate.ps1; python -m pip install -r requirements.txt`.
-4. Repair costs: `python src\market\seed_repair_costs.py --update` (the 18 values are illustrative placeholders).
-5. From the repo root: `.\scripts\start-all.ps1`. Expect six UP lines.
-6. Tests: `pytest` from `ml-services`.
-
-## End-to-end check
-With everything running, from `backend`:
+**Requirements:** Node.js 20+, Python 3.10+, PostgreSQL, Tesseract OCR.
 
 ```powershell
-npx ts-node --transpile-only scripts/e2e.ts light-damage
-npx ts-node --transpile-only scripts/e2e.ts heavy-damage
-npx ts-node --transpile-only scripts/e2e.ts service-down   # stop one service first
+Copy-Item .env.example backend\.env
+Copy-Item ml-services\.env.example ml-services\.env
+
+cd backend; npm install; npx prisma migrate dev; cd ..
+cd ml-services; python -m venv .venv; .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python src\market\seed_repair_costs.py --update
+cd ..\frontend; npm install; cd ..
 ```
 
-Each run sends a real photo and a synthetic salary slip through the backend and all five services,
-prints the stage timings and the decision, and records it in `docs/results/end_to_end_results.md`
-and `docs/results/e2e/`. These runs show that the pipeline works; they are not an accuracy evaluation.
+Before the first run, set `JWT_SECRET` (at least 32 characters) in `backend/.env`; the server will not start without it. You can generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. To create an admin, also set `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_PASSWORD` (10 to 72 bytes), then run `backend/scripts/seed-admin.ts`.
 
-## Files that are not in git
-`ml-services/models/default_risk_v1.joblib`, `ml-services/models/damage_best.pt`,
-`ml-services/data/processed/market_sample.csv` (third-party listings: keep out of public repos),
-`backend/uploads/`, `.env` files. Datasets (`ml-services/data/`) are only needed to retrain.
-The default-risk model is regenerated with the `src.default_risk` modules
-(see `docs/PROJECT_STATUS.md`, command cheat sheet).
+```powershell
+.\scripts\start-all.ps1     # five ML services and the backend
+cd frontend; npm run dev    # http://localhost:5173
+```
 
-## Documents
-- API contract (source of truth for JSON shapes): [docs/api-contract.md](docs/api-contract.md)
-- Status and decisions: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
-- Daily log: [docs/progress.md](docs/progress.md); results: `docs/results/`
+The decision service uses the stub reasoner by default. For Gemini, set `REASONER=gemini`, `GEMINI_API_KEY` and `GEMINI_MODEL` in `ml-services/.env`, and run `pip install google-genai`.
+
+**Not included in the repo:** trained model files and the market listings data. A fresh clone needs these before damage detection, default risk and valuation will work.
+
+Tests: run `python -m pytest` from `ml-services`.
+
+## Documentation
+
+- [API contract](docs/api-contract.md)
+- [Results](docs/results/)
+
+## Data and licences
+
+Damage model trained on [CarDD](https://cardd-ustc.github.io/) (non-commercial research and education use). Ultralytics YOLO is AGPL-3.0.
 
 ## Author
-Fahad (AI/ML services, backend and dashboard).
+
+**Fahad Rehan** · [GitHub](https://github.com/mfahadrehan) · [Portfolio](https://fahadrehan.vercel.app)
