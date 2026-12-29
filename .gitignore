@@ -40,3 +40,8 @@ ml-services/models/
 scripts/.pids
 
 OmniRisk.docx
+
+docs/PROJECT_STATUS.md
+docs/progress.md
+docs/report_notes.md
+docs/demo_script.md
