@@ -40,3 +40,7 @@ export function describeReason(code: string, threshold = 0.6): { text: string; u
       return { text: code, urgent: true };
   }
 }
+
+export type Kind = "ok" | "warn" | "bad" | "info" | "neutral";
+export const STATUS_KIND: Record<string, Kind> = { PENDING_REVIEW: "warn", APPROVED: "ok", REJECTED: "bad", DRAFT: "neutral", PROCESSING: "info" };
+export const REC_KIND: Record<string, Kind> = { APPROVE: "ok", REVIEW: "warn", REJECT: "bad" };

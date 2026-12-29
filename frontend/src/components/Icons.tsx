@@ -1,0 +1,20 @@
+// Small stroke icons (24x24 grid). Decorative: always aria-hidden. Stroke style comes from the .ico class.
+const P = { viewBox: "0 0 24 24", "aria-hidden": true, className: "ico" } as const;
+export const IconDashboard = () => <svg {...P}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>;
+export const IconPlus = () => <svg {...P}><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>;
+export const IconQueue = () => <svg {...P}><path d="M4 6h16M4 12h16M4 18h10" /></svg>;
+export const IconUsers = () => <svg {...P}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.7 2.8 2.3 3 5.2" /></svg>;
+export const IconMenu = () => <svg {...P}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+export const IconClose = () => <svg {...P}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const IconSun = () => <svg {...P}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
+export const IconMoon = () => <svg {...P}><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>;
+export const IconEye = () => <svg {...P}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+export const IconEyeOff = () => <svg {...P}><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>;
+export const IconChart = () => <svg {...P}><path d="M5 20V11M12 20V4M19 20v-6" /></svg>;
+export const IconInfo = () => <svg {...P}><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>;
+export const IconLock = () => <svg {...P}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+export const IconLogout = () => <svg {...P}><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>;
+export const IconBell = () => <svg {...P}><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" /><path d="M10 19a2 2 0 0 0 4 0" /></svg>;
+export const IconSearch = () => <svg {...P}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
+export const IconFile = () => <svg {...P}><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>;
+export const IconPrinter = () => <svg {...P}><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3" /><rect x="7" y="14" width="10" height="7" rx="1" /></svg>;

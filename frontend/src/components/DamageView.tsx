@@ -12,7 +12,7 @@ export default function DamageView({ src, image, priced, fileName }: { src: stri
         {detections.map((d, i) =>
           Array.isArray(d.bbox) ? (
             <div key={i} className="box" style={{ left: `${d.bbox[0] * 100}%`, top: `${d.bbox[1] * 100}%`, width: `${d.bbox[2] * 100}%`, height: `${d.bbox[3] * 100}%` }}>
-              <span className="boxnum">{i + 1}</span>
+              <span className="boxnum">{i + 1} {String(d.label).replace("_", " ")}</span>
             </div>
           ) : null,
         )}
@@ -27,14 +27,14 @@ export default function DamageView({ src, image, priced, fileName }: { src: stri
         {detections.length === 0 ? (
           <p className="muted">No damage found in this photo. The detector misses about four in ten damage boxes, so this is weak evidence.</p>
         ) : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>#</th><th>Damage</th><th>Severity</th><th>Score</th><th>Area</th></tr></thead>
             <tbody>
               {detections.map((d, i) => (
                 <tr key={i}><td>{i + 1}</td><td>{String(d.label).replace("_", " ")}</td><td>{d.severity}</td><td>{num(d.score)}</td><td>{num(d.areaRatio, 3)}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </div>

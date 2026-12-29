@@ -5,6 +5,15 @@ dotenv.config();
 
 const port = Number(process.env.PORT) || 4000;
 
+// The JWT signing secret must come from .env (never from code). The server refuses to start without it.
+function requireJwtSecret(): string {
+  const secret = (process.env.JWT_SECRET ?? "").trim();
+  if (secret.length < 32) {
+    throw new Error("JWT_SECRET is missing or shorter than 32 characters. Set it in backend/.env (never commit it).");
+  }
+  return secret;
+}
+
 export const config = {
   port,
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -27,6 +36,15 @@ export const config = {
   timeoutsMs: {
     default: Number(process.env.ML_TIMEOUT_MS) || 30_000,
     decision: Number(process.env.ML_DECISION_TIMEOUT_MS) || 60_000,
+  },
+  // Authentication (prototype level, not production hardening). Admin seed values are read by
+  // scripts/seed-admin.ts only, not by the server.
+  auth: {
+    jwtSecret: requireJwtSecret(),
+    jwtExpiresIn: (process.env.JWT_EXPIRES_IN ?? "").trim() || "8h",
+    bcryptRounds: 10, // design constant
+    loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS) || 10, // per IP per window, placeholder
+    loginWindowMs: 15 * 60 * 1000, // placeholder
   },
   confidenceThreshold: Number(process.env.CONFIDENCE_THRESHOLD) || 0.6,
   // Policy (contract 0.7): a human checks EVERY decision before it is final. Set HUMAN_FINAL_CHECK=false

@@ -3,6 +3,8 @@ import cors from "cors";
 import fs from "node:fs";
 import { config } from "./config";
 import { applicationsRouter } from "./routes/applications";
+import { authRouter } from "./routes/auth";
+import { adminRouter } from "./routes/admin";
 import { errorHandler, notFound } from "./http";
 
 export const app = express();
@@ -32,6 +34,8 @@ app.use(
   }),
 );
 
+app.use("/api/auth", authRouter);
+app.use("/api/admin", adminRouter);
 app.use("/api/applications", applicationsRouter);
 
 app.use(notFound);

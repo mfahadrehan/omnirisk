@@ -4,7 +4,11 @@ import { prisma } from "./db";
 export async function loadApplication(id: string) {
   return prisma.application.findUnique({
     where: { id },
-    include: { assets: { orderBy: { createdAt: "asc" } }, assessment: true },
+    include: {
+      applicant: { select: { id: true, name: true, email: true } },
+      assets: { orderBy: { createdAt: "asc" } },
+      assessment: { include: { reviewedBy: { select: { name: true, underwriterCode: true, role: true } } } },
+    },
   });
 }
 export type LoadedApplication = NonNullable<Awaited<ReturnType<typeof loadApplication>>>;
@@ -21,13 +25,15 @@ export function reviewAction(recommendation: string | null, decision: string | n
   return "DECIDED";
 }
 
-export function serializeApplication(a: LoadedApplication) {
+// staff = ADMIN or UNDERWRITER. Only staff see which reviewer made the human decision.
+export function serializeApplication(a: LoadedApplication, staff = false) {
   const s = a.assessment;
   return {
     id: a.id,
     status: a.status,
     createdAt: a.createdAt,
     loanAmount: a.loanAmount,
+    applicant: a.applicant,
     vehicle: { make: a.vehicleMake, model: a.vehicleModel, year: a.vehicleYear, mileageKm: a.vehicleMileageKm },
     applicantProfile: a.applicantProfile,
     assets: a.assets.map((x) => ({
@@ -60,6 +66,7 @@ export function serializeApplication(a: LoadedApplication) {
             note: s.reviewerNote,
             reviewedAt: s.reviewedAt,
             action: reviewAction(s.recommendation, s.reviewerDecision),
+            reviewedBy: staff && s.reviewedBy ? s.reviewedBy : null,
           },
         }
       : null,

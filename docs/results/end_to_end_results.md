@@ -130,3 +130,67 @@ HTTP timings (ms): create 229, upload 53, assess 565, read back 6. Backend pipel
 | Documents | confidence 0.8, monthly income 112400 |
 | Default probability | 0.1339 (loanToValue computed null) |
 
+
+## light-damage (2026-11-16T05:48:07.636Z)
+
+- Case: photo with 1 minor detection (scan confidence 0.8958)
+- Inputs: loan PKR 3,000,000, Honda Civic 2018, 70,000 km; photo `002138.jpg`; document `salary_slip_05.pdf` (SALARY_SLIP, synthetic)
+- Full response: `docs/results/e2e/light-damage_2026-11-16T05-48-07-636Z.json`
+
+Health before the run: damage 8001 UP damage-yolo11n-1.0.0; documents 8002 UP doc-extract-rules-1.0.0; default-risk 8003 UP default-rf-1.0.0; decision 8004 UP decision-rules-1.0.0; market 8005 UP market-1.0.0
+
+HTTP timings (ms): create 46, upload 102, assess 1868, read back 16. Backend pipeline total: 1779 ms.
+
+| Stage | Status | Attempts | ms | Error / note |
+|---|---|---:|---:|---|
+| damage | ok | 1 | 455 |  |
+| decision | ok | 1 | 22 |  |
+| documents | ok | 1 | 204 |  |
+| valuation | ok | 1 | 843 |  |
+| defaultRisk | ok | 1 | 455 |  |
+
+| Result | Value |
+|---|---|
+| Application status | PENDING_REVIEW |
+| Recommendation | APPROVE |
+| Risk score | 21 |
+| Confidence | 0.69 |
+| Needs human review | true |
+| Review reasons | human_final_check_policy |
+| Reasoner | stub |
+| Damage | 1 item(s), overall minor |
+| Valuation | market PKR 5,179,000, repair deduction PKR 5,000 (illustrative costs), adjusted PKR 5,174,000, confidence 0.69 |
+| Documents | confidence 0.8, monthly income 112400 |
+| Default probability | 0.1029 (loanToValue computed 0.5798) |
+
+## light-damage (2026-11-16T10:02:10.908Z)
+
+- Case: photo with 1 minor detection (scan confidence 0.8958)
+- Inputs: loan PKR 3,000,000, Honda Civic 2018, 70,000 km; photo `002138.jpg`; document `salary_slip_05.pdf` (SALARY_SLIP, synthetic)
+- Full response: `docs/results/e2e/light-damage_2026-11-16T10-02-10-908Z.json`
+
+Health before the run: damage 8001 UP damage-yolo11n-1.0.0; documents 8002 UP doc-extract-rules-1.0.0; default-risk 8003 UP default-rf-1.0.0; decision 8004 UP decision-rules-1.0.0; market 8005 UP market-1.0.0
+
+HTTP timings (ms): create 8, upload 26, assess 1004, read back 17. Backend pipeline total: 969 ms.
+
+| Stage | Status | Attempts | ms | Error / note |
+|---|---|---:|---:|---|
+| damage | ok | 1 | 323 |  |
+| decision | ok | 1 | 29 |  |
+| documents | ok | 1 | 140 |  |
+| valuation | ok | 1 | 136 |  |
+| defaultRisk | ok | 1 | 480 |  |
+
+| Result | Value |
+|---|---|
+| Application status | PENDING_REVIEW |
+| Recommendation | APPROVE |
+| Risk score | 21 |
+| Confidence | 0.69 |
+| Needs human review | true |
+| Review reasons | human_final_check_policy |
+| Reasoner | stub |
+| Damage | 1 item(s), overall minor |
+| Valuation | market PKR 5,179,000, repair deduction PKR 5,000 (illustrative costs), adjusted PKR 5,174,000, confidence 0.69 |
+| Documents | confidence 0.8, monthly income 112400 |
+| Default probability | 0.1029 (loanToValue computed 0.5798) |

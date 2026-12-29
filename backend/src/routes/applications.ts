@@ -3,15 +3,24 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
-import { prisma, getDemoUser } from "../db";
+import { prisma } from "../db";
 import { config } from "../config";
 import { HttpError } from "../http";
 import { profileSchema } from "../schemas";
 import { runAssessment } from "../pipeline";
+import { requireAuth, requireRole, type AuthUser } from "../auth";
 import { loadApplication, reviewAction, serializeApplication } from "../serialize";
 import { uploadMiddleware, detectFileType, MIME, EXT, type DetectedType } from "../uploads";
 
 export const applicationsRouter = Router();
+
+// Every route below needs a valid token. APPLICANT sees and changes only their own applications
+// (someone else's id answers 404, so existence is not revealed). UNDERWRITER and ADMIN ("staff")
+// see all applications and are the only roles that can make the human final decision.
+applicationsRouter.use(requireAuth);
+
+const isStaff = (u: AuthUser) => u.role === "ADMIN" || u.role === "UNDERWRITER";
+const notFound = () => new HttpError(404, "not_found", "application not found");
 
 const DOCUMENT_TYPES = [
   "BANK_STATEMENT",
@@ -42,12 +51,12 @@ function zodMessage(err: z.ZodError): string {
 }
 
 // POST /api/applications : create a DRAFT application (JSON body).
-applicationsRouter.post("/", async (req, res) => {
+applicationsRouter.post("/", requireRole("APPLICANT"), async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) throw new HttpError(422, "invalid_input", zodMessage(parsed.error));
   const { loanAmount, vehicle, applicantProfile } = parsed.data;
 
-  const user = await getDemoUser();
+  const user = req.user!;
   const created = await prisma.application.create({
     data: {
       applicantId: user.id,
@@ -78,12 +87,12 @@ function cleanName(name: string): string {
 // POST /api/applications/:id/files : multipart upload.
 // Fields: photos (JPEG/PNG, up to 10), documents (PDF/PNG/JPEG, up to 5),
 // documentTypes (one value per document, same order; missing means UNKNOWN).
-applicationsRouter.post("/:id/files", uploadMiddleware, async (req, res) => {
+applicationsRouter.post("/:id/files", requireRole("APPLICANT"), uploadMiddleware, async (req, res) => {
   const application = await prisma.application.findUnique({
     where: { id: String(req.params.id) },
     include: { assets: true },
   });
-  if (!application) throw new HttpError(404, "not_found", "application not found");
+  if (!application || application.applicantId !== req.user!.id) throw notFound();
   if (application.status !== "DRAFT") {
     throw new HttpError(
       409,
@@ -191,7 +200,9 @@ applicationsRouter.post("/:id/files", uploadMiddleware, async (req, res) => {
 });
 
 // POST /api/applications/:id/assess : run the whole pipeline and save the result.
-applicationsRouter.post("/:id/assess", async (req, res) => {
+applicationsRouter.post("/:id/assess", requireRole("APPLICANT"), async (req, res) => {
+  const owned = await prisma.application.findUnique({ where: { id: String(req.params.id) }, select: { applicantId: true } });
+  if (!owned || owned.applicantId !== req.user!.id) throw notFound();
   const result = await runAssessment(String(req.params.id));
   res.json(result);
 });
@@ -205,8 +216,9 @@ applicationsRouter.get("/", async (req, res) => {
   if (raw !== undefined && !status) {
     throw new HttpError(422, "invalid_input", `status must be one of ${STATUSES.join(", ")}`);
   }
+  const staff = isStaff(req.user!);
   const rows = await prisma.application.findMany({
-    where: status ? { status } : {},
+    where: { ...(status ? { status } : {}), ...(staff ? {} : { applicantId: req.user!.id }) },
     orderBy: { createdAt: "desc" },
     take: 100,
     select: {
@@ -214,6 +226,7 @@ applicationsRouter.get("/", async (req, res) => {
       status: true,
       createdAt: true,
       loanAmount: true,
+      applicant: { select: { id: true, name: true, email: true } },
       vehicleMake: true,
       vehicleModel: true,
       vehicleYear: true,
@@ -240,6 +253,7 @@ applicationsRouter.get("/", async (req, res) => {
       status: r.status,
       createdAt: r.createdAt,
       loanAmount: r.loanAmount,
+      applicant: r.applicant,
       vehicle: { make: r.vehicleMake, model: r.vehicleModel, year: r.vehicleYear },
       assessment: r.assessment
         ? {
@@ -261,8 +275,9 @@ applicationsRouter.get("/", async (req, res) => {
 // GET /api/applications/:id : everything the result page needs (all stage results included).
 applicationsRouter.get("/:id", async (req, res) => {
   const application = await loadApplication(String(req.params.id));
-  if (!application) throw new HttpError(404, "not_found", "application not found");
-  res.json(serializeApplication(application));
+  const staff = isStaff(req.user!);
+  if (!application || (!staff && application.applicantId !== req.user!.id)) throw notFound();
+  res.json(serializeApplication(application, staff));
 });
 
 const MIN_NOTE_LENGTH = 10; // design constant: a required note must say something
@@ -275,7 +290,7 @@ const reviewSchema = z.object({
 // PATCH /api/applications/:id/review : the human decision on a case waiting in the queue.
 // A note is optional when the human CONFIRMS the system's APPROVE/REJECT and required otherwise
 // (override, or the system said REVIEW / had no decision).
-applicationsRouter.patch("/:id/review", async (req, res) => {
+applicationsRouter.patch("/:id/review", requireRole("UNDERWRITER", "ADMIN"), async (req, res) => {
   const parsed = reviewSchema.safeParse(req.body);
   if (!parsed.success) throw new HttpError(422, "invalid_input", zodMessage(parsed.error));
   const { decision, note } = parsed.data;
@@ -297,7 +312,7 @@ applicationsRouter.patch("/:id/review", async (req, res) => {
   await prisma.$transaction([
     prisma.assessment.update({
       where: { applicationId: id },
-      data: { reviewerDecision: decision, reviewerNote: note ? note : null, reviewedAt: new Date() },
+      data: { reviewerDecision: decision, reviewerNote: note ? note : null, reviewedAt: new Date(), reviewedById: req.user!.id },
     }),
     prisma.application.update({
       where: { id },
@@ -306,5 +321,5 @@ applicationsRouter.patch("/:id/review", async (req, res) => {
   ]);
   const fresh = await loadApplication(id);
   if (!fresh) throw new HttpError(500, "internal_error", "application disappeared after review");
-  res.json(serializeApplication(fresh));
+  res.json(serializeApplication(fresh, true));
 });

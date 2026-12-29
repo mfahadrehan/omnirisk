@@ -39,6 +39,15 @@ type Rec = (typeof RECOMMENDATIONS)[number];
 
 interface DamageItem { label: string; part: string | null; severity: string }
 
+function normalizePart(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw) return null;
+  return raw
+    .replace("_left_", "_")
+    .replace("_right_", "_")
+    .replace(/^left_/, "")
+    .replace(/^right_/, "");
+}
+
 // SIMPLIFICATION (decision "A"): the valuation service prices every damage item it receives, so
 // sending the same physical damage from several photos would count it twice. Only the detections
 // of the ONE photo with the most detections are sent to the valuation (tie: higher image
@@ -60,7 +69,7 @@ function pickDamageItems(damage: Outcome): { items: DamageItem[]; note: string |
   if (!best) return { items: [], note: null, assetId: null };
   const items: DamageItem[] = (Array.isArray(best.detections) ? best.detections : []).map((d: Obj) => ({
     label: String(d.label),
-    part: typeof d.part === "string" ? d.part : null,
+    part: normalizePart(d.part),
     severity: String(d.severity),
   }));
   return { items, note: `damage items taken from photo ${String(best.assetId)} (1 of ${images.length} photo(s))`, assetId: String(best.assetId) };

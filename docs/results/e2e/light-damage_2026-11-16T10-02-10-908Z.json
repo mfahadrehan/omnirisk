@@ -1,0 +1,420 @@
+{
+  "case": "light-damage",
+  "startedAt": "2026-11-16T10:02:10.908Z",
+  "health": [
+    [
+      "damage",
+      8001,
+      "UP damage-yolo11n-1.0.0"
+    ],
+    [
+      "documents",
+      8002,
+      "UP doc-extract-rules-1.0.0"
+    ],
+    [
+      "default-risk",
+      8003,
+      "UP default-rf-1.0.0"
+    ],
+    [
+      "decision",
+      8004,
+      "UP decision-rules-1.0.0"
+    ],
+    [
+      "market",
+      8005,
+      "UP market-1.0.0"
+    ]
+  ],
+  "clientTimingsMs": {
+    "create": 8,
+    "upload": 26,
+    "assess": 1004,
+    "readBack": 17
+  },
+  "application": {
+    "id": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc",
+    "status": "PENDING_REVIEW",
+    "createdAt": "2026-11-16T10:02:11.621Z",
+    "loanAmount": 3000000,
+    "applicant": {
+      "id": "d590d292-2498-43bf-ace7-211c2bd04936",
+      "name": "Test Applicant",
+      "email": "applicant1@test.local"
+    },
+    "vehicle": {
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2018,
+      "mileageKm": 70000
+    },
+    "applicantProfile": {
+      "age": 34,
+      "creditScore": 710,
+      "employmentType": "SALARIED",
+      "activeLoanCount": 1,
+      "creditHistoryMonths": 48,
+      "delinquentAccountCount": 0
+    },
+    "assets": [
+      {
+        "id": "5f8a6173-a0c5-47d2-9b72-4dd0fa73c35d",
+        "type": "CAR_IMAGE",
+        "documentType": null,
+        "fileUrl": "http://localhost:4000/uploads/a2fb2b11-10d1-4e19-a94f-deffe8467560.jpg",
+        "originalName": "002138.jpg",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 166259
+      },
+      {
+        "id": "d3a1ea9d-5375-464c-83ca-2b4352aae155",
+        "type": "DOCUMENT",
+        "documentType": "SALARY_SLIP",
+        "fileUrl": "http://localhost:4000/uploads/c74138d9-4285-4efa-8821-d95392935d0b.pdf",
+        "originalName": "salary_slip_05.pdf",
+        "mimeType": "application/pdf",
+        "sizeBytes": 3111
+      }
+    ],
+    "assessment": {
+      "id": "c31e5a31-53c8-4672-8132-00f70da62110",
+      "createdAt": "2026-11-16T10:02:12.642Z",
+      "recommendation": "APPROVE",
+      "riskScore": 21,
+      "confidence": 0.69,
+      "needsHumanReview": true,
+      "defaultScore": 0.1029,
+      "marketPrice": 5179000,
+      "damageResult": {
+        "images": [
+          {
+            "assetId": "5f8a6173-a0c5-47d2-9b72-4dd0fa73c35d",
+            "confidence": 0.8958,
+            "detections": [
+              {
+                "bbox": [
+                  0.5813,
+                  0.4814,
+                  0.1515,
+                  0.121
+                ],
+                "part": null,
+                "label": "scratch",
+                "score": 0.8958,
+                "severity": "minor",
+                "areaRatio": 0.0183
+              }
+            ],
+            "qualityFlags": []
+          }
+        ],
+        "service": "damage",
+        "summary": {
+          "damageCount": 1,
+          "affectedParts": [],
+          "overallSeverity": "minor"
+        },
+        "warnings": [],
+        "requestId": "e3c7f754-f725-4f8c-9b3f-7371f46d2aa8",
+        "confidence": 0.8958,
+        "modelVersion": "damage-yolo11n-1.0.0",
+        "applicationId": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc"
+      },
+      "extractionResult": {
+        "service": "documents",
+        "warnings": [
+          "monthly_debt_payments_not_found",
+          "date_derived_from_period"
+        ],
+        "documents": [
+          {
+            "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155",
+            "ocrUsed": false,
+            "pageCount": 1,
+            "confidence": 0.8,
+            "documentType": "SALARY_SLIP"
+          }
+        ],
+        "extracted": {
+          "employer": {
+            "value": "Harbor Gate Industries (Pvt.) Ltd.",
+            "source": {
+              "page": 1,
+              "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155"
+            },
+            "confidence": 0.8
+          },
+          "documentDate": {
+            "value": "2026-07-31",
+            "source": {
+              "page": 1,
+              "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155"
+            },
+            "confidence": 0.6
+          },
+          "applicantName": {
+            "value": "Usman Adeel Khokhar",
+            "source": {
+              "page": 1,
+              "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155"
+            },
+            "confidence": 0.9
+          },
+          "monthlyIncome": {
+            "value": 112400,
+            "source": {
+              "page": 1,
+              "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155"
+            },
+            "confidence": 0.8
+          },
+          "averageBalance": {
+            "value": null,
+            "source": null,
+            "confidence": null
+          },
+          "employmentStatus": {
+            "value": "SALARIED",
+            "source": {
+              "page": 1,
+              "assetId": "d3a1ea9d-5375-464c-83ca-2b4352aae155"
+            },
+            "confidence": 0.85
+          },
+          "monthlyDebtPayments": {
+            "value": null,
+            "source": null,
+            "confidence": null
+          }
+        },
+        "requestId": "585200db-92aa-4886-b7b1-c420788c3d6e",
+        "confidence": 0.8,
+        "needsReview": false,
+        "modelVersion": "doc-extract-rules-1.0.0",
+        "applicationId": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc",
+        "debtToIncomeRatio": null
+      },
+      "valuationResult": {
+        "source": "cached",
+        "service": "market",
+        "currency": "PKR",
+        "warnings": [
+          "repair_costs_illustrative"
+        ],
+        "requestId": "23bbd086-1cc4-4dd9-a17b-764b4eb0d2c4",
+        "confidence": 0.69,
+        "priceRange": {
+          "low": 4661000,
+          "high": 5696000
+        },
+        "marketPrice": 5179000,
+        "needsReview": false,
+        "modelVersion": "market-1.0.0",
+        "adjustedValue": 5174000,
+        "applicationId": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc",
+        "unmappedDamage": [],
+        "comparableCount": 9,
+        "repairBreakdown": [
+          {
+            "cost": 5000,
+            "part": null,
+            "label": "scratch",
+            "severity": "minor",
+            "isIllustrative": true
+          }
+        ],
+        "repairDeduction": 5000,
+        "listingsFetchedAt": "2026-10-29T08:21:15+00:00"
+      },
+      "defaultResult": {
+        "service": "default-risk",
+        "riskBand": "LOW",
+        "warnings": [],
+        "requestId": "931c179d-60b8-4f18-a883-a47fccd2085b",
+        "confidence": 1,
+        "topFactors": [
+          {
+            "value": 0.5798,
+            "feature": "loanToValue",
+            "direction": "decreases_risk",
+            "contribution": -0.0918
+          },
+          {
+            "value": 710,
+            "feature": "creditScore",
+            "direction": "decreases_risk",
+            "contribution": -0.0614
+          },
+          {
+            "value": "SALARIED",
+            "feature": "employmentType",
+            "direction": "decreases_risk",
+            "contribution": -0.0315
+          },
+          {
+            "value": 48,
+            "feature": "creditHistoryMonths",
+            "direction": "decreases_risk",
+            "contribution": -0.0165
+          },
+          {
+            "value": 1,
+            "feature": "activeLoanCount",
+            "direction": "increases_risk",
+            "contribution": 0.0135
+          }
+        ],
+        "modelVersion": "default-rf-1.0.0",
+        "applicationId": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc",
+        "missingFeatures": [],
+        "defaultProbability": 0.1029
+      },
+      "decisionResult": {
+        "reasons": [
+          {
+            "detail": "Repair-cost deductions are illustrative estimates, not verified workshop quotes.",
+            "factor": "repair_costs",
+            "impact": "neutral"
+          },
+          {
+            "detail": "The default model estimates a 10.3% default probability (risk band LOW). This is a weak signal (test ROC-AUC about 0.62) from a model trained on another market, so it is not a verdict.",
+            "factor": "defaultProbability",
+            "impact": "decreases_risk"
+          },
+          {
+            "detail": "The loan is about 58% of the damage-adjusted vehicle value, which rests on asking prices from one market snapshot.",
+            "factor": "loanToAdjustedValue",
+            "impact": "decreases_risk"
+          },
+          {
+            "detail": "Damage detection found 1 item(s) with overall severity minor. Severity is a heuristic derived from box area.",
+            "factor": "damage",
+            "impact": "increases_risk"
+          },
+          {
+            "detail": "In the default model, loanToValue = 0.58 lowers the predicted default probability. SHAP describes what the model learned, not a real-world cause of default.",
+            "factor": "loanToValue",
+            "impact": "decreases_risk"
+          },
+          {
+            "detail": "Documents show a monthly income of PKR 112,400. Existing debt payments could not be extracted, so debt-to-income is unknown (insufficient data). This is supporting evidence only; income and debt-to-income are not inputs to the default model.",
+            "factor": "debtToIncomeRatio",
+            "impact": "neutral"
+          }
+        ],
+        "service": "decision",
+        "llmModel": null,
+        "reasoner": "stub",
+        "warnings": [
+          "repair_costs_illustrative",
+          "reasoner_is_stub"
+        ],
+        "narrative": "Risk score 21/100 (higher is riskier); recommendation APPROVE. The default model gives 10.3% (band LOW), a weak signal (test ROC-AUC about 0.62). Repair costs are illustrative estimates. Score adjustments: damage severity (+3), loan to adjusted value (-3). Income and debt-to-income are evidence only, and no cause of default is implied.",
+        "requestId": "5d504a1f-57e4-489a-9b4c-63149352a3b2",
+        "riskScore": 21,
+        "confidence": 0.69,
+        "stageStatus": {
+          "damage": "ok",
+          "documents": "ok",
+          "valuation": "ok",
+          "defaultRisk": "ok"
+        },
+        "modelVersion": "decision-rules-1.0.0",
+        "applicationId": "1a3c735b-65c3-4f0f-aa58-ce70d0ac85bc",
+        "recommendation": "APPROVE",
+        "scoreBreakdown": {
+          "baseScore": 20.58,
+          "adjustments": [
+            {
+              "rule": "damage_severity",
+              "detail": "overall damage severity is minor",
+              "points": 3
+            },
+            {
+              "rule": "loan_to_adjusted_value",
+              "detail": "loan is 0.58 x adjusted vehicle value",
+              "points": -3
+            }
+          ],
+          "reviewGates": [],
+          "defaultProbabilityUsed": 0.1029,
+          "usedFallbackProbability": false
+        },
+        "needsHumanReview": false,
+        "loanToAdjustedValue": 0.5798
+      },
+      "pipelineMeta": {
+        "notes": [
+          "damage items taken from photo 5f8a6173-a0c5-47d2-9b72-4dd0fa73c35d (1 of 1 photo(s))"
+        ],
+        "stages": {
+          "damage": {
+            "ms": 323,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "e3c7f754-f725-4f8c-9b3f-7371f46d2aa8"
+          },
+          "decision": {
+            "ms": 29,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "5d504a1f-57e4-489a-9b4c-63149352a3b2"
+          },
+          "documents": {
+            "ms": 140,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "585200db-92aa-4886-b7b1-c420788c3d6e"
+          },
+          "valuation": {
+            "ms": 136,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "23bbd086-1cc4-4dd9-a17b-764b4eb0d2c4"
+          },
+          "defaultRisk": {
+            "ms": 480,
+            "note": null,
+            "error": null,
+            "status": "ok",
+            "attempts": 1,
+            "requestId": "931c179d-60b8-4f18-a883-a47fccd2085b"
+          }
+        },
+        "totalMs": 969,
+        "assessedAt": "2026-11-16T10:02:12.635Z",
+        "stageStatus": {
+          "damage": "ok",
+          "decision": "ok",
+          "documents": "ok",
+          "valuation": "ok",
+          "defaultRisk": "ok"
+        },
+        "reviewReasons": [
+          "human_final_check_policy"
+        ],
+        "humanFinalCheck": true,
+        "confidenceThreshold": 0.6,
+        "loanToValueComputed": 0.5798,
+        "damageItemsFromAssetId": "5f8a6173-a0c5-47d2-9b72-4dd0fa73c35d"
+      },
+      "review": {
+        "decision": null,
+        "note": null,
+        "reviewedAt": null,
+        "action": null,
+        "reviewedBy": null
+      }
+    }
+  }
+}

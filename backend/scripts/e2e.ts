@@ -20,6 +20,12 @@ const PHOTO_DIR =
   process.env.E2E_PHOTO_DIR ?? path.join(ROOT, "ml-services", "data", "yolo", "cardd_det", "images", "test");
 const DOC =
   process.env.E2E_DOC ?? path.join(ROOT, "ml-services", "samples", "documents", "clean", "salary_slip_05.pdf");
+// The routes need a token. Use a real APPLICANT account (sign up in the app or with curl first):
+//   $env:E2E_EMAIL="..."; $env:E2E_PASSWORD="..."
+const E2E_EMAIL = process.env.E2E_EMAIL ?? "";
+const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "";
+let TOKEN = "";
+const auth = (): Record<string, string> => ({ Authorization: `Bearer ${TOKEN}` });
 const OUT_DIR = process.env.E2E_OUT_DIR ?? path.join(ROOT, "docs", "results");
 
 // Same car, same loan, same salary slip in every case: only the photo (or a stopped service) changes.
@@ -101,9 +107,18 @@ async function main() {
     process.exit(3);
   }
 
+  if (!E2E_EMAIL || !E2E_PASSWORD) {
+    console.error("set E2E_EMAIL and E2E_PASSWORD (an APPLICANT account) in this terminal first");
+    process.exit(2);
+  }
+  const login = await fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: E2E_EMAIL, password: E2E_PASSWORD }) });
+  const loginBody: Json = await login.json().catch(() => null);
+  if (!login.ok || !loginBody?.token) { console.error("login failed:", loginBody); process.exit(1); }
+  TOKEN = loginBody.token;
+
   console.log("\nRequests:");
   const create = await timed("create application", () =>
-    fetch(`${BASE}/api/applications`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(APPLICATION) }));
+    fetch(`${BASE}/api/applications`, { method: "POST", headers: { "Content-Type": "application/json", ...auth() }, body: JSON.stringify(APPLICATION) }));
   if (create.status !== 201) { console.error(create.body); process.exit(1); }
   const id: string = create.body.id;
 
@@ -111,13 +126,13 @@ async function main() {
   form.append("photos", new Blob([fs.readFileSync(photoPath)], { type: "image/jpeg" }), c.photo);
   form.append("documents", new Blob([fs.readFileSync(DOC)], { type: "application/pdf" }), path.basename(DOC));
   form.append("documentTypes", "SALARY_SLIP");
-  const upload = await timed("upload files", () => fetch(`${BASE}/api/applications/${id}/files`, { method: "POST", body: form }));
+  const upload = await timed("upload files", () => fetch(`${BASE}/api/applications/${id}/files`, { method: "POST", headers: auth(), body: form }));
   if (upload.status !== 201) { console.error(upload.body); process.exit(1); }
 
-  const assess = await timed("assess", () => fetch(`${BASE}/api/applications/${id}/assess`, { method: "POST" }));
+  const assess = await timed("assess", () => fetch(`${BASE}/api/applications/${id}/assess`, { method: "POST", headers: auth() }));
   if (assess.status !== 200) { console.error(assess.body); process.exit(1); }
 
-  const saved = await timed("read back saved application", () => fetch(`${BASE}/api/applications/${id}`));
+  const saved = await timed("read back saved application", () => fetch(`${BASE}/api/applications/${id}`, { headers: auth() }));
   if (saved.status !== 200) { console.error(saved.body); process.exit(1); }
 
   const app: Json = saved.body;

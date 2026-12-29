@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useMounted } from "./useMounted";
 
 export function Section({ title, note, children, id }: { title: string; note?: string; children: ReactNode; id?: string }) {
   return (
@@ -16,8 +17,9 @@ export function Badge({ kind = "neutral", children }: { kind?: BadgeKind; childr
 }
 
 export function Bar({ value, max = 1 }: { value: number; max?: number }) {
+  const mounted = useMounted();
   const w = Math.max(0, Math.min(100, (value / max) * 100));
-  return <div className="bar"><div className="bar-fill" style={{ width: `${w}%` }} /></div>;
+  return <div className="bar"><div className="bar-fill" style={{ width: `${mounted ? w : 0}%` }} /></div>;
 }
 
 export function KV({ rows }: { rows: [string, ReactNode][] }) {
